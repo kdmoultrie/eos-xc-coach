@@ -12,6 +12,7 @@ XC Intelligence V5.33.1 integration. Fictional data only.
 | `007R-p1` | Tooling + formatting only (0 px screenshot difference) |
 | `007R-p2` | Routes, typed domain, shared shell |
 | `007R-p3` | Acceptance defect fixes |
+| `007R-p3.1` | B-09 light accent and B-15 CTP-006 calculations (rulings 9 Dec 2026) |
 
 Roll back: `git checkout <tag>` then `npm ci`. No data migration; the theme key `eef-theme` is unchanged.
 
@@ -50,10 +51,15 @@ Set `NEXT_TELEMETRY_DISABLED=1` so builds make no outbound calls.
   labels; ECharts loaded modularly (largest chunk 1.28 MB → 0.52 MB), one instance per chart, reduced
   motion honoured, screen-reader data table per chart; favicon 404 removed.
 
+## Rulings applied (9 Dec 2026)
+
+- **B-09:** light-mode accent #087E79 → #07746F (one shade darker; dark mode unchanged). axe WCAG 2.2 AA
+  reports 0 violations in all 12 scanned views.
+- **B-15:** `lib/domain/dosage.ts` implements the CTP-006 fixtures (dosage, no final rest, unknown
+  recovery stays unknown, original/effective/actual kept separate) with tests. Domain only; no UI.
+
 ## Waiting on rulings
 
-- **B-09** light-mode accent: light-theme contrast still fails AA in 6 views (dark passes).
-- **B-15** CTP-006 calculation module: 007R or 008.
 - Phase 4 (fidelity) needs the per-surface reference mapping, Home content and radar rulings.
 
 ## Known behaviour changes

@@ -99,7 +99,9 @@ async function openDirectory(page) {
   const ev = await page.locator('[role=tabpanel][data-state=active]').innerText();
   check('P5', 0, 'Evidence tab shows 24 ÷ 25 = 96%', ev.includes('24 ÷ 25 = 96%'));
   await page.locator('[role=tab]', { hasText: 'Overview' }).click();
+  await page.waitForTimeout(150);
   await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(150);
   check('P6', 0, 'Tabs follow arrow keys', (await page.evaluate(() => document.activeElement?.textContent)) === 'Performance');
 
   // Return to directory keeps filters

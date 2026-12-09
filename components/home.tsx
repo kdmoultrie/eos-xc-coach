@@ -1,105 +1,33 @@
 'use client';
 import { useState } from 'react';
-import { Activity, CalendarDays, Users, ArrowUpRight, Search } from 'lucide-react';
-import { athletes, percent, clock } from '../lib/data';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+import { repository } from '../lib/repository';
+import { clock, percent, total } from '../lib/domain/metrics';
+import type { MetricKey } from '../lib/domain/types';
 import { Chart } from './chart';
-import { Panel, Ring, Meter } from './design';
-const total = (
-  key: 'sessions' | 'pace' | 'attendance' | 'miles' | 'strength' | 'recovery',
-  rows = athletes,
-) => rows.reduce((p, a) => [p[0] + a[key][0], p[1] + a[key][1]], [0, 0]);
-export function Directory({
-  open,
-  q,
-  Q,
-  g,
-  G,
-  mode,
-  Mode,
-}: {
-  open: (id: string) => void;
-  q: string;
-  Q: (v: string) => void;
-  g: string;
-  G: (v: string) => void;
-  mode: string;
-  Mode: (v: string) => void;
-}) {
-  const rows = athletes.filter(
-    (a) => (g === 'All' || a.group === g) && a.name.toLowerCase().includes(q.toLowerCase()),
-  );
-  return (
-    <>
-      <div className="filterbar">
-        <Search size={18} />
-        <input
-          aria-label="Search athletes"
-          placeholder="Search athletes"
-          value={q}
-          onChange={(e) => Q(e.target.value)}
-        />
-        <select aria-label="Training group" value={g} onChange={(e) => G(e.target.value)}>
-          {['All', ...Array.from(new Set(athletes.map((a) => a.group))).sort()].map((g) => (
-            <option key={g}>{g}</option>
-          ))}
-        </select>
-        <span>{rows.length} athletes</span>
-        <button className={mode === 'Cards' ? 'chosen' : ''} onClick={() => Mode('Cards')}>
-          Cards
-        </button>
-        <button className={mode === 'Roster' ? 'chosen' : ''} onClick={() => Mode('Roster')}>
-          Roster
-        </button>
-      </div>
-      {!rows.length && <p>No matching athletes.</p>}
-      <div className={mode === 'Roster' ? 'roster list-mode' : 'roster'}>
-        {rows.map((a) => (
-          <button className="athlete-card" key={a.id} onClick={() => open(a.id)}>
-            {a.id === 'avery' ? (
-              <img src="/assets/avery.webp" alt="Synthetic athlete" />
-            ) : (
-              <div className="initials">
-                {a.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')}
-              </div>
-            )}
-            <div>
-              <small>{a.group}</small>
-              <h3>{a.name}</h3>
-              <strong>{clock(Math.min(...a.races))}</strong>
-              <small>5K best</small>
-            </div>
-            <div>
-              <Ring value={percent(a.sessions)} label="Completion" />
-            </div>
-            <ArrowUpRight size={16} />
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-export function Dashboard({
-  dark,
-  open,
-  directory,
-  practice,
-}: {
-  dark: boolean;
-  open: (id: string) => void;
-  directory: () => void;
-  practice: () => void;
-}) {
-  const [sex, S] = useState('Boys'),
-    [metric, M] = useState('5K');
-  const ink = dark ? '#9caabd' : '#526477',
-    line = dark ? '#28333f' : '#dce3ea';
+import { Meter, Panel, Ring } from './design';
+import { useChartColors } from './theme';
+
+const EXECUTION_METERS: readonly { key: MetricKey; label: string }[] = [
+  { key: 'miles', label: 'Mileage' },
+  { key: 'strength', label: 'Strength' },
+  { key: 'recovery', label: 'Recovery' },
+];
+
+// Illustrative Girls G3 week-7 plan (planned miles per day), not observed history.
+const WEEK_PLAN = [5, 6, 5, 6, 4, 8, 0];
+const WEEK_COLORS = ['#24546a', '#087e79', '#24546a', '#087e79', '#345268', '#21a99b', '#263341'];
+
+export function CoachHome() {
+  const athletes = repository.list();
+  const [sex, setSex] = useState<'Boys' | 'Girls'>('Boys');
+  const [metric, setMetric] = useState<'5K' | 'Mileage'>('5K');
+  const { ink, line } = useChartColors();
   const groups = [1, 2, 3, 4].map((i) => `${sex} G${i}`);
-  const keys = ['sessions', 'pace', 'attendance', 'miles', 'strength', 'recovery'] as const;
-  const labels = ['Sessions', 'Pace execution', 'Attendance', 'Mileage', 'Strength', 'Recovery'];
-  const series = ['Boys', 'Girls'].map((g, i) => {
+  const review = athletes.filter((a) => (percent(a.sessions) ?? 0) < 85);
+
+  const series = (['Boys', 'Girls'] as const).map((g, i) => {
     const rows = athletes.filter((a) => a.group.startsWith(g));
     return {
       type: 'line' as const,
@@ -121,6 +49,7 @@ export function Dashboard({
       symbolSize: 6,
     };
   });
+
   return (
     <>
       <section className="coach-hero">
@@ -129,17 +58,17 @@ export function Dashboard({
           <h2>Coach Command Center</h2>
           <p>Team performance · Training execution · Athlete development</p>
         </div>
-        <button className="hero-action" onClick={practice}>
+        <Link className="hero-action" href="/practice/">
           Open today’s practice <ArrowUpRight size={16} />
-        </button>
+        </Link>
       </section>
       <div className="scorestrip">
         {[
           ['Roster', athletes.length],
-          ['Completion', `${percent(total('sessions'))}%`],
-          ['Avg. mileage', `${(total('miles')[0] / athletes.length).toFixed(1)} mi`],
-          ['Attendance', `${percent(total('attendance'))}%`],
-          ['Review queue', athletes.filter((a) => (percent(a.sessions) ?? 0) < 85).length],
+          ['Completion', `${percent(total('sessions', athletes))}%`],
+          ['Avg. mileage', `${(total('miles', athletes)[0] / athletes.length).toFixed(1)} mi`],
+          ['Attendance', `${percent(total('attendance', athletes))}%`],
+          ['Review queue', review.length],
         ].map(([n, v]) => (
           <div key={n}>
             <small>{n}</small>
@@ -150,8 +79,8 @@ export function Dashboard({
       <div className="dashboard-grid">
         <Panel title="Team performance trend" detail="Fictional records · race ordinal, not calendar time">
           <div className="switches">
-            {['5K', 'Mileage'].map((m) => (
-              <button className={metric === m ? 'chosen' : ''} onClick={() => M(m)} key={m}>
+            {(['5K', 'Mileage'] as const).map((m) => (
+              <button className={metric === m ? 'chosen' : ''} onClick={() => setMetric(m)} key={m}>
                 {m}
               </button>
             ))}
@@ -182,13 +111,13 @@ export function Dashboard({
           />
         </Panel>
         <Panel title="Training execution" detail="Recorded totals">
-          <Ring value={percent(total('sessions'))} label="Completion" />
-          {keys.slice(3).map((k, i) => (
+          <Ring value={percent(total('sessions', athletes))} label="Completion" />
+          {EXECUTION_METERS.map(({ key, label }) => (
             <Meter
-              key={k}
-              label={labels[i + 3]}
-              value={percent(total(k))}
-              detail={total(k)
+              key={key}
+              label={label}
+              value={percent(total(key, athletes))}
+              detail={total(key, athletes)
                 .map((x) => x.toFixed(0))
                 .join(' / ')}
             />
@@ -198,16 +127,16 @@ export function Dashboard({
           <div className="big-number">{athletes.length}</div>
           <p>{athletes.length} fictional athlete summaries available.</p>
           <p>Readiness not established.</p>
-          <button onClick={directory}>
+          <Link href="/athletes/">
             Review roster <ArrowUpRight size={14} />
-          </button>
+          </Link>
         </Panel>
       </div>
       <div className="dashboard-grid lower">
         <Panel title="Athlete groups">
           <div className="switches">
-            {['Boys', 'Girls'].map((g) => (
-              <button key={g} className={sex === g ? 'chosen' : ''} onClick={() => S(g)}>
+            {(['Boys', 'Girls'] as const).map((g) => (
+              <button key={g} className={sex === g ? 'chosen' : ''} onClick={() => setSex(g)}>
                 {g}
               </button>
             ))}
@@ -247,15 +176,12 @@ export function Dashboard({
           <p>Aug 28 · Season opener</p>
         </Panel>
         <Panel title="Coaching review" detail="Demo filter: completion below 85% · not a clinical finding">
-          {athletes
-            .filter((a) => (percent(a.sessions) ?? 0) < 85)
-            .slice(0, 4)
-            .map((a) => (
-              <button className="review" key={a.id} onClick={() => open(a.id)}>
-                {a.name}
-                <span>{percent(a.sessions)}%</span>
-              </button>
-            ))}
+          {review.slice(0, 4).map((a) => (
+            <Link className="review" key={a.id} href={`/athletes/${a.id}/?from=${encodeURIComponent('/')}`}>
+              {a.name}
+              <span>{percent(a.sessions)}%</span>
+            </Link>
+          ))}
         </Panel>
       </div>
       <Panel title="Training monitoring" detail="Girls G3 · illustrative week 7 plan · not observed history">
@@ -263,17 +189,13 @@ export function Dashboard({
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
             <small key={d}>{d}</small>
           ))}
-          {Array.from({ length: 7 }, (_, i) => (
+          {WEEK_PLAN.map((miles, i) => (
             <div
               key={i}
-              title={`Week ${Math.floor(i / 7) + 1}, day ${(i % 7) + 1}: ${[5, 6, 5, 6, 4, 8, 0][i % 7]} planned miles`}
-              style={{
-                background: ['#24546a', '#087e79', '#24546a', '#087e79', '#345268', '#21a99b', '#263341'][
-                  i % 7
-                ],
-              }}
+              title={`Week ${Math.floor(i / 7) + 1}, day ${(i % 7) + 1}: ${miles} planned miles`}
+              style={{ background: WEEK_COLORS[i] }}
             >
-              {[5, 6, 5, 6, 4, 8, 0][i % 7]}
+              {miles}
             </div>
           ))}
         </div>

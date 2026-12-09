@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { repository } from '../lib/repository';
-import { clock, percent, total } from '../lib/domain/metrics';
+import { clock, formatPercent, needsReview, percent, total } from '../lib/domain/metrics';
 import type { MetricKey } from '../lib/domain/types';
 import { Chart } from './chart';
 import { Meter, Panel, Ring } from './design';
@@ -25,7 +25,8 @@ export function CoachHome() {
   const [metric, setMetric] = useState<'5K' | 'Mileage'>('5K');
   const { ink, line } = useChartColors();
   const groups = [1, 2, 3, 4].map((i) => `${sex} G${i}`);
-  const review = athletes.filter((a) => (percent(a.sessions) ?? 0) < 85);
+  // Unavailable completion is not treated as low (CTP-006: missing is not zero).
+  const review = athletes.filter(needsReview);
 
   const series = (['Boys', 'Girls'] as const).map((g, i) => {
     const rows = athletes.filter((a) => a.group.startsWith(g));
@@ -65,9 +66,9 @@ export function CoachHome() {
       <div className="scorestrip">
         {[
           ['Roster', athletes.length],
-          ['Completion', `${percent(total('sessions', athletes))}%`],
+          ['Completion', formatPercent(percent(total('sessions', athletes)))],
           ['Avg. mileage', `${(total('miles', athletes)[0] / athletes.length).toFixed(1)} mi`],
-          ['Attendance', `${percent(total('attendance', athletes))}%`],
+          ['Attendance', formatPercent(percent(total('attendance', athletes)))],
           ['Review queue', review.length],
         ].map(([n, v]) => (
           <div key={n}>
@@ -87,6 +88,21 @@ export function CoachHome() {
           </div>
           <Chart
             label="Team trend by sex"
+            table={{
+              caption:
+                metric === '5K'
+                  ? 'Team average 5K time by race ordinal'
+                  : 'Team average weekly mileage, recorded and target',
+              head: ['', 'Boys', 'Girls'],
+              rows: (metric === '5K' ? ['Race 1', 'Race 2', 'Race 3', 'Race 4'] : ['Recorded', 'Target']).map(
+                (x, j) => [
+                  x,
+                  ...series.map(({ data }) =>
+                    data[j] === null ? '—' : metric === '5K' ? clock(data[j] as number) : `${data[j]} mi`,
+                  ),
+                ],
+              ),
+            }}
             option={{
               tooltip: {
                 trigger: 'axis',
@@ -127,7 +143,7 @@ export function CoachHome() {
           <div className="big-number">{athletes.length}</div>
           <p>{athletes.length} fictional athlete summaries available.</p>
           <p>Readiness not established.</p>
-          <Link href="/athletes/">
+          <Link className="text-action" href="/athletes/">
             Review roster <ArrowUpRight size={14} />
           </Link>
         </Panel>
@@ -156,7 +172,7 @@ export function CoachHome() {
                   <tr key={g}>
                     <td>{g}</td>
                     <td>{r.length}</td>
-                    <td>{percent(total('sessions', r))}%</td>
+                    <td>{formatPercent(percent(total('sessions', r)))}</td>
                   </tr>
                 );
               })}
@@ -179,7 +195,7 @@ export function CoachHome() {
           {review.slice(0, 4).map((a) => (
             <Link className="review" key={a.id} href={`/athletes/${a.id}/?from=${encodeURIComponent('/')}`}>
               {a.name}
-              <span>{percent(a.sessions)}%</span>
+              <span>{formatPercent(percent(a.sessions))}</span>
             </Link>
           ))}
         </Panel>

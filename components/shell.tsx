@@ -1,5 +1,5 @@
 'use client';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -10,7 +10,7 @@ import {
   ClipboardList,
   Flag,
   House,
-  Menu,
+  MoreHorizontal,
   Settings,
   SunMoon,
   Users,
@@ -121,6 +121,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const [athleteId, setAthleteId] = useState('avery');
   const current = destinationFor(pathname);
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
   const profileId = profileAthleteId(pathname);
   const contextAthlete = profileId && repository.get(profileId) ? profileId : athleteId;
 
@@ -135,10 +141,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </b>
               <small>EXPERIENCE FRAMEWORK</small>
             </div>
-            <button className="mobile-menu" aria-label="Toggle navigation" onClick={() => setMenu(!menu)}>
-              <Menu />
-            </button>
-            <nav className={menu ? 'open' : ''} aria-label="Coach destinations">
+            <nav id="coach-nav" className={menu ? 'open' : ''} aria-label="Coach destinations">
               <small>WORKSPACE</small>
               {DESTINATIONS.map(({ id, label, href }) => {
                 const Icon = ICONS[id];
@@ -180,23 +183,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             </header>
             {children}
             <div className="mobile-bottom" role="navigation" aria-label="Mobile navigation">
-              {MOBILE_PRIMARY.map(({ id, label }) => (
-                <Link
-                  key={id}
-                  href={destinationHref(id)}
-                  aria-current={
-                    current?.id === id && !pathname.startsWith('/reference/') ? 'page' : undefined
-                  }
-                >
-                  {label}
-                </Link>
-              ))}
-              <button
-                onClick={() => {
-                  setMenu((v) => !v);
-                  window.scrollTo({ top: 0, behavior: 'auto' });
-                }}
-              >
+              {MOBILE_PRIMARY.map(({ id, label }) => {
+                const Icon = ICONS[id];
+                return (
+                  <Link
+                    key={id}
+                    href={destinationHref(id)}
+                    onClick={() => setMenu(false)}
+                    aria-current={
+                      current?.id === id && !pathname.startsWith('/reference/') ? 'page' : undefined
+                    }
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {label}
+                  </Link>
+                );
+              })}
+              {/* The single mobile menu: opens all seven destinations as a sheet above this bar. */}
+              <button aria-expanded={menu} aria-controls="coach-nav" onClick={() => setMenu((v) => !v)}>
+                <MoreHorizontal size={18} aria-hidden="true" />
                 More
               </button>
             </div>

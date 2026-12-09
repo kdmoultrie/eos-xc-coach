@@ -160,7 +160,7 @@ export function AthleteProfile({ athlete: a }: { athlete: Athlete }) {
               <div className="evidence" key={key}>
                 <span>{label}</span>
                 <strong>
-                  {ratio[0]} ÷ {ratio[1]} = {percent(ratio)}%
+                  {ratio[0]} ÷ {ratio[1]} = {percent(ratio) === null ? 'unavailable' : `${percent(ratio)}%`}
                 </strong>
               </div>
             ))}

@@ -23,8 +23,8 @@ export function Meter({ label, value, detail }: { label: string; value: number |
         role="img"
         aria-label={`${label}: ${value === null ? 'Unavailable' : value + ' percent'}`}
       >
-        <div className="meter-track">
-          <div style={{ width: `${v}%` }} />
+        <div className={value === null ? 'meter-track unavailable' : 'meter-track'}>
+          {value !== null && <div style={{ width: `${v}%` }} />}
         </div>
         {[25, 50, 75, 100].map((t) => (
           <i key={t} style={{ left: `${t}%` }} />

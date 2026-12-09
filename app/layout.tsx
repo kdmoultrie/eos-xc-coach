@@ -1,3 +1,4 @@
+import './reset.css';
 import './globals.css';
 import type { ReactNode } from 'react';
 import { AppShell } from '../components/shell';

@@ -63,6 +63,6 @@ export function useChartColors() {
   return {
     ink: dark ? '#9caabd' : '#526477',
     line: dark ? '#28333f' : '#dce3ea',
-    accent: dark ? '#47d5bd' : '#087e79',
+    accent: dark ? '#47d5bd' : '#07746f',
   };
 }

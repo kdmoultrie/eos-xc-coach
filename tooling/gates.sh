@@ -20,6 +20,8 @@ run 01-npm-ci npm ci --no-audit --no-fund
 run 02-typecheck npm run typecheck
 run 03-source-check node tests/source-check.cjs
 [ -d tests/unit ] && run 04-unit node --test tests/unit/
-run 05-build npm run build
-run 06-audit npm audit --omit=dev
+[ -x tooling/node_modules/.bin/eslint ] && run 05-lint tooling/node_modules/.bin/eslint -c tooling/eslint.config.mjs app components lib
+[ -x tooling/node_modules/.bin/prettier ] && run 05-format tooling/node_modules/.bin/prettier --config .prettierrc.json --check "app/**/*.{ts,tsx,css}" "components/**/*.{ts,tsx}" "lib/**/*.ts"
+run 06-build npm run build
+run 07-audit npm audit --omit=dev
 exit $status

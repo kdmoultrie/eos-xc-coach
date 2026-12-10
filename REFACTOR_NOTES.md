@@ -96,3 +96,21 @@ Set `NEXT_TELEMETRY_DISABLED=1` so builds make no outbound calls.
 
 - Back link reads "← Coach Home" when the profile was opened from Home.
 - The radar's "Show 100% target" resets per profile (it was shared across athletes).
+
+## Release 008 — slice 008.1 planning engine (plan approved 10 Dec 2026)
+
+Rulings: dark mode keeps dark teal, light mode follows the Package 06 mockups' light look; fictional
+records are kept in the browser until release 012 with authorization labeled review-only; 008
+starts without the missing Package 06 register and training content (those workspaces stay Planned).
+
+- `lib/planning/workout.ts`: Level 1 workout model for continuous, interval, multi-set, broken,
+  progression and mixed workouts; pace arithmetic (any two of distance, duration and pace; no
+  training-zone method); deterministic dosage with no final rest and unknown kept unknown;
+  validation rules including no 1× single rep and header-only warm-up/cool-down.
+- `lib/planning/lifecycle.ts`: immutable prescription versions; draft → validated → in review →
+  authorized → scheduled → published, each step recorded; revisions create a new draft version;
+  review-only authorization policy (head coach authorizes and publishes, provisional).
+- `lib/planning/repository.ts`: repository interface with shared save rules (locked versions never
+  change or move back) and an in-memory store. The browser (IndexedDB) store arrives with the first
+  screens in 008.2, where it can be tested in a browser.
+- `tests/unit/planning.test.cjs`: 24 tests for the CTP-008 gate (L1 dosage, versions, authorization).

@@ -150,3 +150,13 @@ starts without the missing Package 06 register and training content (those works
 - Screen `/planning/programming-calendar/`: season, month, week and day views; population (group or athlete; athletes show their group until 008.5); domain filters; day detail; conflicts; publication queue and publish (head coach, authorized weeks inside the horizon); reschedule with impact review (draft weeks update in place; authorized or published weeks get a new draft version).
 - Fixture changes: Thursday's practice is linked in Week 7 and its group totals match the week; earlier suites updated accordingly (practice/week W1–W6, season B3, C1). Home's practice card now reads “Foundational Strength A · 30 min” from the record.
 - Evidence: gates pass; unit 74/74; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42 (all 18 approved tests).
+
+## 008.5 — Athlete & Group Programming (06.07), Program Templates (06.13), Program Library (06.15)
+
+- Role rule (founder, 10 Dec 2026): adjustments for an athlete or group can be made by the head coach for any group, or by an assistant coach for their own groups. `Actor.groups` holds an assistant's groups (sample: Girls G3 and Girls G4, fictional); `adjustmentPolicy(group)` applies the rule through the shared lifecycle. Templates and pods keep the head-coach review-only policy for authorize.
+- `lib/planning/programming.ts`: pace pods (A/B/C per group, coach-entered targets) with athlete assignments; per-athlete weekly adjustments (modify miles / restrict with a note); effective week and group alignment. Overrides never change the week plan.
+- `lib/planning/templates.ts`: templates are governed copies of authorized records (week, block, practice, workout, season); immutable once authorized; “Use template” creates a new draft and clears practice links.
+- Record kinds `pods`, `adjustment`, `template`; the lifecycle actions bar takes a policy and can hide schedule/publish.
+- Screens: `/planning/athlete-group-programming/`, `/planning/program-templates/`, `/planning/program-library/` (explorer, versions, governance, related templates, JSON export). The calendar's athlete population now applies the athlete's approved adjustment.
+- Held (unchanged): 06.08 Adaptation, 06.12 Competition Planning (need release 011 data); 06.09–06.11 Strength, Plyometric, Recovery Programming (need approved exercise content). Supplemental and competition template categories are held for the same reasons. Not built: training-focus donut (no approved rule), program archiving (no archived state in the approved lifecycle).
+- Evidence: gates pass; unit 81/81; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50; 007R screens identical to 008.4.1.

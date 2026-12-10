@@ -4,18 +4,25 @@
 // publication. Authorized and later versions are immutable; editing one creates a new draft version.
 // Authorization here is REVIEW-ONLY: the app is a static site, so roles cannot be enforced on a
 // server (CTP-006). Real authorization arrives with the authenticated store in release 012.
+import type { TrainingGroup } from '../domain/types';
 import { validatePractice, type Practice } from './practice';
+import { validateAdjustment, validatePods, type Adjustment, type PodPlan } from './programming';
 import { validateBlock, validateSeason, type Block, type SeasonPlan } from './season';
+import { validateTemplate, type Template } from './templates';
 import { validateWeek, type WeekPlan } from './week';
 import { hasErrors, validateWorkout, type Issue, type Workout } from './workout';
 
-export type RecordKind = 'workout' | 'practice' | 'week' | 'season' | 'block';
+export type RecordKind =
+  'workout' | 'practice' | 'week' | 'season' | 'block' | 'pods' | 'adjustment' | 'template';
 export interface ContentOf {
   workout: Workout;
   practice: Practice;
   week: WeekPlan;
   season: SeasonPlan;
   block: Block;
+  pods: PodPlan;
+  adjustment: Adjustment;
+  template: Template;
 }
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
@@ -34,6 +41,8 @@ export interface Actor {
   readonly id: string;
   readonly name: string;
   readonly role: Role;
+  /** Training groups an assistant coach is responsible for (008.5 role rule). */
+  readonly groups?: readonly TrainingGroup[];
 }
 
 export interface HistoryEntry {
@@ -62,6 +71,9 @@ export type PracticeVersion = PlanVersion<'practice'>;
 export type WeekVersion = PlanVersion<'week'>;
 export type SeasonVersion = PlanVersion<'season'>;
 export type BlockVersion = PlanVersion<'block'>;
+export type PodsVersion = PlanVersion<'pods'>;
+export type AdjustmentVersion = PlanVersion<'adjustment'>;
+export type TemplateVersion = PlanVersion<'template'>;
 
 /**
  * Default rules per kind. Screens check weeks and blocks again with the records they depend on
@@ -72,6 +84,9 @@ export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): 
   if (kind === 'week') return validateWeek(content as WeekPlan);
   if (kind === 'season') return validateSeason(content as SeasonPlan);
   if (kind === 'block') return validateBlock(content as Block);
+  if (kind === 'pods') return validatePods(content as PodPlan);
+  if (kind === 'adjustment') return validateAdjustment(content as Adjustment);
+  if (kind === 'template') return validateTemplate(content as Template, rulesFor);
   return validateWorkout(content as Workout);
 }
 

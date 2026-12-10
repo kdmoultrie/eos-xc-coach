@@ -32,12 +32,15 @@ interface Loaded {
   inReview: PlanVersion[];
 }
 
-const KIND_LABELS = {
+export const KIND_LABELS: Record<PlanVersion['kind'], string> = {
   workout: 'Workout',
   practice: 'Practice',
   week: 'Week',
   season: 'Season',
   block: 'Block',
+  pods: 'Pace pods',
+  adjustment: 'Adjustment',
+  template: 'Template',
 };
 
 function titleOf(v: PlanVersion): string {

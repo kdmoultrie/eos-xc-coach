@@ -2787,3 +2787,167 @@ footer a {
     grid-row: auto;
   }
 }
+
+/* ---------- Athlete & Group Programming, Templates, Library (008.5) ---------- */
+.group-week {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.group-week li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 90px 56px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+}
+.group-week li.intensity-quality {
+  border-left-color: var(--accent);
+}
+.group-week li.intensity-endurance {
+  border-left-color: var(--ink);
+}
+.group-week strong {
+  text-align: right;
+}
+.group-week li small {
+  color: var(--muted);
+}
+.group-week strong {
+  font-size: 15px;
+}
+.groups-table tr.selected th,
+.groups-table tr.selected td,
+.roster-table tr.selected th,
+.roster-table tr.selected td {
+  background: var(--accent-soft);
+}
+.roster-table select,
+.adjust select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.pending {
+  color: var(--warning);
+  font-weight: 600;
+}
+.pods .field input {
+  min-width: 110px;
+}
+.adjust tr.adj-modify td,
+.adjust tr.adj-modify th {
+  background: var(--accent-soft);
+}
+.adjust tr.adj-restrict td,
+.adjust tr.adj-restrict th {
+  background: color-mix(in srgb, var(--warning) 14%, var(--surface));
+}
+.adjust .field input {
+  min-width: 140px;
+}
+.athlete-line {
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.template-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+.template-categories li {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.template-categories li.held {
+  border-left-color: var(--muted);
+}
+.template-categories small {
+  color: var(--muted);
+}
+.created-link {
+  margin-top: 10px;
+  color: var(--ink);
+}
+.created-link a {
+  color: var(--accent);
+  font-weight: 700;
+}
+.library-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 2fr);
+  gap: 14px;
+  align-items: start;
+}
+.program-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.program-list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  text-align: left;
+}
+.program-list button span {
+  display: grid;
+  min-width: 0;
+}
+.program-list button small {
+  color: var(--muted);
+}
+.program-list button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.library-versions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  color: var(--ink);
+}
+.library-versions small {
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .library-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .group-week li {
+    grid-template-columns: 90px minmax(0, 1fr) 48px;
+  }
+  .group-week li small {
+    display: none;
+  }
+}
+.icon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

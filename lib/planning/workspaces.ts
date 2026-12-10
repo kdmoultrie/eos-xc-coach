@@ -53,7 +53,13 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
     status: 'available',
     note: 'Level 1',
   },
-  { code: '06.07', name: 'Athlete & Group Programming', status: 'planned', note: 'Slice 008.5' },
+  {
+    code: '06.07',
+    name: 'Athlete & Group Programming',
+    href: '/planning/athlete-group-programming/',
+    status: 'available',
+    note: 'Groups, pods, adjustments',
+  },
   {
     code: '06.08',
     name: 'Adaptation Planner',
@@ -69,7 +75,13 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
     status: 'held',
     note: 'Needs Competition data (release 011)',
   },
-  { code: '06.13', name: 'Program Templates', status: 'planned', note: 'Slice 008.5' },
+  {
+    code: '06.13',
+    name: 'Program Templates',
+    href: '/planning/program-templates/',
+    status: 'available',
+    note: 'Governed templates',
+  },
   {
     code: '06.14',
     name: 'Programming Calendar',
@@ -77,5 +89,11 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
     status: 'available',
     note: 'Integrated calendar',
   },
-  { code: '06.15', name: 'Program Library', status: 'planned', note: 'Slice 008.5' },
+  {
+    code: '06.15',
+    name: 'Program Library',
+    href: '/planning/program-library/',
+    status: 'available',
+    note: 'All programs',
+  },
 ];

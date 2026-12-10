@@ -26,6 +26,7 @@ import {
   submitForReview,
   validate,
   type Actor,
+  type AuthorizationPolicy,
   type ContentOf,
   type PlanVersion,
   type RecordKind,
@@ -273,8 +274,13 @@ export function LifecycleActions<K extends RecordKind>(props: {
   fixedDate?: string;
   defaultDate?: string;
   publishNote?: string;
+  /** Who may act (default: the review-only head-coach policy). */
+  policy?: AuthorizationPolicy;
+  /** Hide schedule and publish (records that are not published on a date). */
+  noPublish?: boolean;
 }) {
-  const { label, records, onSaveDraft, issues, fixedDate, defaultDate = '', publishNote } = props;
+  const { label, records, onSaveDraft, issues, fixedDate, defaultDate = '', publishNote, noPublish } = props;
+  const policy = props.policy ?? REVIEW_ONLY_POLICY;
   const { current, draft, editable, unsaved, actor, run, repo } = records;
   const [date, setDate] = useState(defaultDate);
   const [note, setNote] = useState('');
@@ -292,7 +298,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
           className="secondary"
           disabled={unsaved}
           onClick={() =>
-            run(() => validate(current, actor, now(), undefined, issues), 'Validated: all rules met.')
+            run(() => validate(current, actor, now(), policy, issues), 'Validated: all rules met.')
           }
         >
           <CheckCircle2 size={18} aria-hidden="true" /> Validate
@@ -302,7 +308,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
         <button
           type="button"
           className="primary"
-          onClick={() => run(() => submitForReview(current, actor, now()), 'Submitted for review.')}
+          onClick={() => run(() => submitForReview(current, actor, now(), policy), 'Submitted for review.')}
         >
           <Send size={18} aria-hidden="true" /> Submit for review
         </button>
@@ -313,7 +319,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
           className="primary"
           onClick={() =>
             run(
-              () => authorize(current, actor, now()),
+              () => authorize(current, actor, now(), policy),
               'Authorized (review only). This version is now locked.',
             )
           }
@@ -332,7 +338,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
             className="secondary"
             onClick={() =>
               run(
-                () => returnToDraft(current, actor, now(), note || 'Returned to draft'),
+                () => returnToDraft(current, actor, now(), note || 'Returned to draft', policy),
                 'Returned to draft.',
               )
             }
@@ -341,7 +347,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
           </button>
         </>
       )}
-      {(current?.state === 'authorized' || current?.state === 'scheduled') && (
+      {!noPublish && (current?.state === 'authorized' || current?.state === 'scheduled') && (
         <>
           {!fixedDate && (
             <label className="field inline">
@@ -352,7 +358,7 @@ export function LifecycleActions<K extends RecordKind>(props: {
           <button
             type="button"
             className="secondary"
-            onClick={() => run(() => schedule(current, when, actor, now()), `Scheduled for ${when}.`)}
+            onClick={() => run(() => schedule(current, when, actor, now(), policy), `Scheduled for ${when}.`)}
           >
             <CalendarCheck size={18} aria-hidden="true" />{' '}
             {current.state === 'scheduled'
@@ -363,11 +369,11 @@ export function LifecycleActions<K extends RecordKind>(props: {
           </button>
         </>
       )}
-      {current?.state === 'scheduled' && (
+      {!noPublish && current?.state === 'scheduled' && (
         <button
           type="button"
           className="primary"
-          onClick={() => run(() => publish(current, actor, now()), publishNote ?? 'Published.')}
+          onClick={() => run(() => publish(current, actor, now(), policy), publishNote ?? 'Published.')}
         >
           <Upload size={18} aria-hidden="true" /> Publish
         </button>
@@ -378,7 +384,8 @@ export function LifecycleActions<K extends RecordKind>(props: {
           className="secondary"
           onClick={() =>
             run(
-              async () => revise(current, await repo.current!.nextVersion(current.recordId), actor, now()),
+              async () =>
+                revise(current, await repo.current!.nextVersion(current.recordId), actor, now(), policy),
               'New draft version created. The previous version is unchanged.',
             )
           }

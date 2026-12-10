@@ -13,14 +13,18 @@ import {
 } from './lifecycle';
 import type { TrainingGroup } from '../domain/types';
 import { TRAINING_GROUPS, type GroupPrescription, type Practice } from './practice';
+import { repository } from '../repository';
+import { adjustmentPolicy, type Adjustment, type Pod, type PodPlan } from './programming';
 import type { PlanningRepository } from './repository';
+import type { Template } from './templates';
 import type { Block, Emphasis, SeasonPlan } from './season';
 import type { WeekPlan } from './week';
 import type { Workout } from './workout';
 
 export const SAMPLE_COACHES: readonly Actor[] = [
   { id: 'coach-head', name: 'Head Coach', role: 'head' },
-  { id: 'coach-asst', name: 'Assistant Coach', role: 'assistant' },
+  // Fictional assignment: the assistant coach is responsible for Girls G3 and Girls G4 (008.5 role rule).
+  { id: 'coach-asst', name: 'Assistant Coach', role: 'assistant', groups: ['Girls G3', 'Girls G4'] },
 ];
 const [head, asst] = SAMPLE_COACHES;
 // Records were planned ahead of the season; real coach actions in this browser get later timestamps.
@@ -94,7 +98,41 @@ export const SAMPLE_IDS = {
   season: 'ss-2027',
   foundationBlock: 'bk-2027-p1-b01',
   developmentBlock: 'bk-2027-p1-b02',
+  pods: 'pp-2027',
+  foundationTemplate: 'tp-summer-foundation',
+  sessionTemplate: 'tp-threshold-session',
 } as const;
+
+const athleteId = (name: string) => repository.list().find((a) => a.name === name)!.id;
+export const adjustmentId = (weekStart: string, athlete: string) => `adj-${weekStart}-${athlete}`;
+
+/** Pods A/B/C per group; athletes split by best 5K within their group (fictional sample assignment). */
+function podPlan(): PodPlan {
+  const g3: Pod[] = [
+    { id: 'A', name: 'Advanced', fiveKTarget: '< 19:45', thresholdPace: '5:35 – 5:45 /mi' },
+    { id: 'B', name: 'Development', fiveKTarget: '19:45 – 20:30', thresholdPace: '5:45 – 6:00 /mi' },
+    { id: 'C', name: 'Progression', fiveKTarget: '> 20:30', thresholdPace: '6:00 – 6:15 /mi' },
+  ];
+  const plain: Pod[] = [
+    { id: 'A', name: 'Advanced', fiveKTarget: '', thresholdPace: '' },
+    { id: 'B', name: 'Development', fiveKTarget: '', thresholdPace: '' },
+    { id: 'C', name: 'Progression', fiveKTarget: '', thresholdPace: '' },
+  ];
+  const pods = Object.fromEntries(
+    TRAINING_GROUPS.map((g) => [g, g === 'Girls G3' ? g3 : plain]),
+  ) as unknown as PodPlan['pods'];
+  const assignments: Record<string, string> = {};
+  for (const g of TRAINING_GROUPS) {
+    const list = repository
+      .list()
+      .filter((a) => a.group === g)
+      .sort((a, b) => Math.min(...a.races) - Math.min(...b.races));
+    list.forEach(
+      (a, i) => (assignments[a.id] = ['A', 'B', 'C'][Math.min(2, Math.floor((i * 3) / list.length))]),
+    );
+  }
+  return { title: '2027 pace pods', pods, assignments };
+}
 
 const e = (row: string) => row.split('') as Emphasis[];
 
@@ -407,7 +445,74 @@ export function sampleVersions(): PlanVersion[] {
     AT,
   );
   const b2 = createDraft(SAMPLE_IDS.developmentBlock, development, asst, AT, 'block');
-  return [p1, p2, p3, p4, tue, thu, wk, ss, b1, b2];
+  const pp = authorize(
+    submitForReview(validate(createDraft(SAMPLE_IDS.pods, podPlan(), head, AT, 'pods'), head, AT), head, AT),
+    head,
+    AT,
+  );
+  const riley = athleteId('Riley Hayes');
+  const nora = athleteId('Nora Hayes');
+  const adj1: Adjustment = {
+    athleteId: riley,
+    group: 'Girls G3',
+    weekId: SAMPLE_IDS.week,
+    weekStart: '2027-07-12',
+    reason: 'Returning from illness',
+    days: [{ day: 1, kind: 'modify', miles: 5, note: 'Four reps instead of five' }],
+  };
+  const adj2: Adjustment = {
+    athleteId: nora,
+    group: 'Girls G3',
+    weekId: SAMPLE_IDS.week,
+    weekStart: '2027-07-12',
+    reason: 'Shin soreness',
+    days: [{ day: 3, kind: 'restrict', miles: null, note: 'Cross-train 40 min instead of running' }],
+  };
+  const policy = adjustmentPolicy('Girls G3');
+  const a1 = authorize(
+    submitForReview(
+      validate(
+        createDraft(adjustmentId('2027-07-12', riley), adj1, asst, AT, 'adjustment'),
+        asst,
+        AT,
+        policy,
+      ),
+      asst,
+      AT,
+      policy,
+    ),
+    asst,
+    AT,
+    policy,
+  );
+  const a2 = createDraft(adjustmentId('2027-07-12', nora), adj2, asst, AT, 'adjustment');
+  const t1Content: Template<'block'> = {
+    name: 'Summer foundation block',
+    description: 'Four weeks to return to consistent running before development work.',
+    category: 'block',
+    appliesTo: 'All groups',
+    source: { recordId: SAMPLE_IDS.foundationBlock, version: 1 },
+    content: foundation,
+  };
+  const t2Content: Template<'practice'> = {
+    name: 'Threshold session (5 × 1000)',
+    description: 'Group-paced threshold practice with plyometrics, strength and recovery.',
+    category: 'practice',
+    appliesTo: 'All groups',
+    source: { recordId: SAMPLE_IDS.thresholdPractice, version: 1 },
+    content: tuesday,
+  };
+  const t1 = authorize(
+    submitForReview(
+      validate(createDraft(SAMPLE_IDS.foundationTemplate, t1Content, head, AT, 'template'), head, AT),
+      head,
+      AT,
+    ),
+    head,
+    AT,
+  );
+  const t2 = createDraft(SAMPLE_IDS.sessionTemplate, t2Content, asst, AT, 'template');
+  return [p1, p2, p3, p4, tue, thu, wk, ss, b1, b2, pp, a1, a2, t1, t2];
 }
 
 /** Adds any sample record this browser doesn't have yet (008.2 browsers get the 008.3 samples). */

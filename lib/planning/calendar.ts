@@ -7,6 +7,7 @@
 import type { TrainingGroup } from '../domain/types';
 import type { VersionState } from './lifecycle';
 import type { ComponentKind, Practice } from './practice';
+import type { Adjustment } from './programming';
 import { phaseOn, type Block, type SeasonPlan } from './season';
 import { addDays, METERS_PER_MILE, mondayOf, validateWeek, weekDates, type WeekPlan } from './week';
 
@@ -105,6 +106,38 @@ export function dayProgram(
     items,
     practiceId: p ? d.practiceId : null,
   };
+}
+
+/**
+ * An athlete's days: the group's days with the athlete's approved adjustment applied (008.5). The
+ * group's plan is not changed; restricted days have no running.
+ */
+export function withAdjustment(days: readonly DayProgram[], adjustment?: Adjustment): DayProgram[] {
+  if (!adjustment) return [...days];
+  return days.map((d, i) => {
+    const a = adjustment.days.find((x) => x.day === i);
+    if (!a) return d;
+    if (a.kind === 'restrict')
+      return {
+        ...d,
+        focus: `Restricted: ${a.note}`,
+        running: null,
+        items: [
+          { kind: 'run', label: `Restricted: ${a.note}`, amount: '' },
+          ...d.items.filter((it) => it.kind !== 'primary' && it.kind !== 'run'),
+        ],
+      };
+    return {
+      ...d,
+      focus: `${d.focus} (adjusted)`,
+      running: { miles: a.miles },
+      items: d.items.map((it) =>
+        it.kind === 'primary' || it.kind === 'run'
+          ? { ...it, amount: a.miles === null ? '' : `${fmtMi(a.miles)} mi` }
+          : it,
+      ),
+    };
+  });
 }
 
 export interface WeekTotals {

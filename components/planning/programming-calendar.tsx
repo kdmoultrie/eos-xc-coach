@@ -31,6 +31,7 @@ import {
   swapDays,
   weekConflicts,
   weekTotals,
+  withAdjustment,
   type DayProgram,
   type Domain,
 } from '../../lib/planning/calendar';
@@ -97,6 +98,7 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
 const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 interface Data {
+  adjustments: PlanVersion<'adjustment'>[];
   season: PlanVersion<'season'> | null;
   blocks: PlanVersion<'block'>[];
   weeks: PlanVersion<'week'>[];
@@ -178,6 +180,10 @@ export function ProgrammingCalendar() {
     const all = await r.latest();
     const seasons = all.filter((v): v is PlanVersion<'season'> => v.kind === 'season');
     setData({
+      adjustments: all.filter(
+        (v): v is PlanVersion<'adjustment'> =>
+          v.kind === 'adjustment' && ['authorized', 'scheduled', 'published'].includes(v.state),
+      ),
       season: [...seasons].sort((a, b) => b.content.start.localeCompare(a.content.start))[0] ?? null,
       blocks: all.filter((v): v is PlanVersion<'block'> => v.kind === 'block'),
       weeks: all.filter((v): v is PlanVersion<'week'> => v.kind === 'week'),
@@ -196,9 +202,21 @@ export function ProgrammingCalendar() {
   );
   const weekV = data?.weeks.find((w) => w.content.weekStart === weekStart);
   const week = preview ?? weekV?.content;
+  const adjustment =
+    population.kind === 'athlete' && week
+      ? data?.adjustments.find(
+          (a) => a.content.athleteId === population.id && a.content.weekStart === week.weekStart,
+        )?.content
+      : undefined;
   const days = useMemo(
-    () => (week ? week.days.map((_, i) => dayProgram(week, i, group, practiceMap)) : []),
-    [week, group, practiceMap],
+    () =>
+      week
+        ? withAdjustment(
+            week.days.map((_, i) => dayProgram(week, i, group, practiceMap)),
+            adjustment,
+          )
+        : [],
+    [week, group, practiceMap, adjustment],
   );
   const totals = useMemo(() => weekTotals(days), [days]);
   const season: SeasonPlan | undefined = data?.season?.content;
@@ -430,7 +448,8 @@ export function ProgrammingCalendar() {
             </label>
             {population.kind === 'athlete' && (
               <small className="panel-detail">
-                Shows {group}’s programme. Individual adjustments arrive with Athlete & Group Programming.
+                Shows {group}’s programme with this athlete’s approved adjustments
+                {adjustment ? ` (${adjustment.reason})` : ' (none this week)'}.
               </small>
             )}
           </Panel>

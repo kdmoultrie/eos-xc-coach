@@ -114,3 +114,11 @@ starts without the missing Package 06 register and training content (those works
   change or move back) and an in-memory store. The browser (IndexedDB) store arrives with the first
   screens in 008.2, where it can be tested in a browser.
 - `tests/unit/planning.test.cjs`: 24 tests for the CTP-008 gate (L1 dosage, versions, authorization).
+
+## 008.2 — Workout Builder (06.06, VR-082)
+
+- `/planning/` is now the Planning & Programming center (06.01–06.15); only 06.06 is available, the rest are Planned or held (missing Package 06 register).
+- `/planning/workout-builder/`: six workout types, live dosage (CTP-006 fixtures), validation rules, full lifecycle with review-only authorization, version history, revise to new version.
+- `lib/planning/browser-repository.ts`: IndexedDB store of fictional records (ruling 10 Dec 2026, until release 012), same immutability checks as the memory store.
+- Light theme follows the Package 06 mockups: accent #1A7340 (supersedes B-09 teal #07746F). Dark theme unchanged (15/15 dark screenshots identical to rc1).
+- Evidence: gates all pass; unit 43/43; 007R acceptance 59/59 (N2 Planning replaced by N3 center check); planning acceptance 35/35; axe 0 violations.

@@ -64,7 +64,7 @@ export function useChartColors() {
     dark,
     ink: dark ? '#9db2c3' : '#526575',
     line: dark ? '#22405a' : '#dce3ea',
-    accent: dark ? '#47d5bd' : '#07746f',
+    accent: dark ? '#47d5bd' : '#1a7340',
     /** Boys, Girls series colours (graphics need 3:1 against the surface in each theme). */
     series: dark ? ['#38bdf8', '#a78bfa'] : ['#0369a1', '#6d28d9'],
   };

@@ -27,11 +27,10 @@ export const MOBILE_PRIMARY: readonly { id: DestinationId; label: string }[] = [
   { id: 'planning', label: 'Plan' },
 ];
 
-export type PlannedDestinationId = Exclude<DestinationId, 'home' | 'athletes'>;
+export type PlannedDestinationId = Exclude<DestinationId, 'home' | 'athletes' | 'planning'>;
 
 export const PLANNED_WORKSPACES: Readonly<Record<PlannedDestinationId, readonly string[]>> = {
   practice: ["Today's Practice", 'Live Practice', 'Group Workout Entry', 'Adjustments', 'Practice Summary'],
-  planning: ['Season Planner', 'Weekly Programming', 'Practice Builder', 'Workout Builder Level 1'],
   intelligence: ['Training Response', 'Adaptation Review', 'Evidence Validation', 'Coaching Decision Center'],
   competition: ['Competition Calendar', 'Race Intelligence', 'Race Strategy'],
   operations: [

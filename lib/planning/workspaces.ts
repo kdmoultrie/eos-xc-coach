@@ -1,0 +1,45 @@
+// Package 06 Planning & Programming workspaces (CTP-004, Architecture §4) and their 008 status.
+export type WorkspaceStatus = 'available' | 'planned' | 'held';
+
+export interface Workspace {
+  readonly code: string;
+  readonly name: string;
+  readonly href?: string;
+  readonly status: WorkspaceStatus;
+  /** Why a workspace is held, or which slice brings it. */
+  readonly note: string;
+}
+
+export const PLANNING_WORKSPACES: readonly Workspace[] = [
+  { code: '06.01', name: 'Planning & Programming Dashboard', status: 'planned', note: 'Slice 008.4' },
+  { code: '06.02', name: 'Season Planner', status: 'planned', note: 'Slice 008.4' },
+  { code: '06.03', name: 'Phase & Block Builder', status: 'planned', note: 'Slice 008.4' },
+  { code: '06.04', name: 'Weekly Planner', status: 'planned', note: 'Slice 008.3' },
+  { code: '06.05', name: 'Practice Builder', status: 'planned', note: 'Slice 008.3' },
+  {
+    code: '06.06',
+    name: 'Workout Builder',
+    href: '/planning/workout-builder/',
+    status: 'available',
+    note: 'Level 1',
+  },
+  { code: '06.07', name: 'Athlete & Group Programming', status: 'planned', note: 'Slice 008.5' },
+  {
+    code: '06.08',
+    name: 'Adaptation Planner',
+    status: 'held',
+    note: 'Needs Intelligence data (release 011)',
+  },
+  { code: '06.09', name: 'Strength Programming', status: 'held', note: 'Needs approved exercise content' },
+  { code: '06.10', name: 'Plyometric Programming', status: 'held', note: 'Needs approved exercise content' },
+  { code: '06.11', name: 'Recovery Programming', status: 'held', note: 'Needs approved protocol content' },
+  {
+    code: '06.12',
+    name: 'Competition Planning',
+    status: 'held',
+    note: 'Needs Competition data (release 011)',
+  },
+  { code: '06.13', name: 'Program Templates', status: 'planned', note: 'Slice 008.5' },
+  { code: '06.14', name: 'Programming Calendar', status: 'planned', note: 'Slice 008.4' },
+  { code: '06.15', name: 'Program Library', status: 'planned', note: 'Slice 008.5' },
+];

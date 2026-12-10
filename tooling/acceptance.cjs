@@ -140,7 +140,12 @@ async function openDirectory(page) {
   }
 
   // Planned destinations stay labelled
-  for (const d of ['Practice', 'Planning', 'Intelligence', 'Competition', 'Operations']) {
+  // Planning is live from release 008: the center lists Package 06 with the Workout Builder available.
+  await gotoHome(page);
+  await navItem(page, 'Planning').click();
+  await page.waitForTimeout(250);
+  check('N3-Planning', 0, 'Planning center lists Package 06 workspaces, later ones labeled', (await page.locator('.workspaces li').count()) === 15 && /Planned/.test(await page.locator('main').innerText()));
+  for (const d of ['Practice', 'Intelligence', 'Competition', 'Operations']) {
     await gotoHome(page);
     await navItem(page, d).click();
     await page.waitForTimeout(250);

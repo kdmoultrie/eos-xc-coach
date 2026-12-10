@@ -1,15 +1,37 @@
-import type { ReactNode } from 'react';
-export function Panel({ title, detail, children }: { title: string; detail?: string; children: ReactNode }) {
+import { useId, type ReactNode } from 'react';
+
+/** Card surface with a heading row. `icon` and `action` are optional. */
+export function Panel({
+  title,
+  detail,
+  icon,
+  action,
+  className,
+  children,
+}: {
+  title: string;
+  detail?: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <article className="panel">
+    <article className={className ? `panel ${className}` : 'panel'}>
       <div className="panel-heading">
-        <h3>{title}</h3>
-        {detail && <small>{detail}</small>}
+        <h3>
+          {icon && <span className="panel-icon">{icon}</span>}
+          {title}
+        </h3>
+        {action ?? (detail && <small>{detail}</small>)}
       </div>
+      {action && detail && <small className="panel-detail">{detail}</small>}
       {children}
     </article>
   );
 }
+
+/** Calibrated meter: track with quarter ticks and a value marker. Unavailable shows a dashed track. */
 export function Meter({ label, value, detail }: { label: string; value: number | null; detail: string }) {
   const v = Math.max(0, Math.min(100, value ?? 0));
   return (
@@ -35,41 +57,80 @@ export function Meter({ label, value, detail }: { label: string; value: number |
     </div>
   );
 }
-export function Ring({ value, label }: { value: number | null; label: string }) {
+
+/** Compact bar row (Coach Home): icon, label and value on one line, bar beneath. */
+export function Bar({
+  label,
+  value,
+  detail,
+  icon,
+}: {
+  label: string;
+  value: number | null;
+  detail?: string;
+  icon?: ReactNode;
+}) {
   const v = Math.max(0, Math.min(100, value ?? 0));
   return (
-    <div className="ring">
+    <div
+      className="bar"
+      role="img"
+      aria-label={`${label}: ${value === null ? 'Unavailable' : value + ' percent'}`}
+    >
+      {icon && <span className="bar-icon">{icon}</span>}
+      <span className="bar-label">
+        {label}
+        {detail && <small>{detail}</small>}
+      </span>
+      <strong>{value === null ? '—' : `${value}%`}</strong>
+      <span className={value === null ? 'bar-track unavailable' : 'bar-track'}>
+        {value !== null && <span style={{ width: `${v}%` }} />}
+      </span>
+    </div>
+  );
+}
+
+/** Circular percentage gauge. `tone` picks a token colour; unavailable shows an empty ring and a dash. */
+export function Ring({
+  value,
+  label,
+  tone,
+  size,
+}: {
+  value: number | null;
+  label: string;
+  tone?: 1 | 2 | 3 | 4;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const v = Math.max(0, Math.min(100, value ?? 0));
+  const gid = `ring${useId().replace(/:/g, '')}`;
+  return (
+    <div className={`ring${size ? ' ring-' + size : ''}${tone ? ' tone-' + tone : ''}`}>
       <svg
         viewBox="0 0 140 140"
         role="img"
         aria-label={`${label}: ${value === null ? 'Unavailable' : value + ' percent'}`}
       >
-        <circle cx="70" cy="70" r="60" fill="none" stroke="var(--line)" strokeWidth="8" />
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--ring-from)" />
+            <stop offset="1" stopColor="var(--ring-to)" />
+          </linearGradient>
+        </defs>
+        <circle cx="70" cy="70" r="60" fill="none" stroke="var(--ring-track)" strokeWidth="10" />
         {v > 0 && (
           <circle
             cx="70"
             cy="70"
             r="60"
             fill="none"
-            stroke="var(--accent)"
-            strokeWidth="8"
+            stroke={`url(#${gid})`}
+            strokeWidth="10"
             strokeLinecap="round"
             strokeDasharray={`${v * 3.76991} 376.991`}
             transform="rotate(-90 70 70)"
           />
         )}
-        {Array.from({ length: 24 }, (_, i) => (
-          <line
-            key={i}
-            x1="70"
-            y1="17"
-            x2="70"
-            y2="21"
-            stroke="var(--muted)"
-            opacity=".45"
-            transform={`rotate(${i * 15} 70 70)`}
-          />
-        ))}
       </svg>
       <div>
         <strong>
@@ -78,6 +139,50 @@ export function Ring({ value, label }: { value: number | null; label: string }) 
         </strong>
         <small>{label}</small>
       </div>
+    </div>
+  );
+}
+
+/** Half-circle index gauge. With no value it shows an empty arc and the reason, never a number. */
+export function HalfGauge({
+  value,
+  label,
+  reason,
+}: {
+  value: number | null;
+  label: string;
+  reason?: string;
+}) {
+  const v = Math.max(0, Math.min(100, value ?? 0));
+  const len = Math.PI * 80;
+  return (
+    <div className="half-gauge">
+      <svg
+        viewBox="0 0 200 112"
+        role="img"
+        aria-label={`${label}: ${value === null ? 'not established' : value}`}
+      >
+        <path
+          d="M20 100 A80 80 0 0 1 180 100"
+          fill="none"
+          stroke="var(--ring-track)"
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
+        {value !== null && (
+          <path
+            d="M20 100 A80 80 0 0 1 180 100"
+            fill="none"
+            stroke="var(--accent)"
+            strokeWidth="16"
+            strokeLinecap="round"
+            strokeDasharray={`${(v / 100) * len} ${len}`}
+          />
+        )}
+      </svg>
+      <strong>{value ?? '—'}</strong>
+      <span>{label}</span>
+      {reason && <small>{reason}</small>}
     </div>
   );
 }

@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { motion, useReducedMotion } from 'motion/react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowUpRight, CalendarDays, Users } from 'lucide-react';
+import { Activity, CheckCircle2, ListChecks, Target, TrendingUp, Trophy, Users } from 'lucide-react';
 import type { Athlete } from '../lib/domain/types';
 import { bestTime, clock, improvement, metricRows, percent } from '../lib/domain/metrics';
 import { safeReturnPath } from '../lib/navigation';
 import { ExecutionRadar, RaceTrend } from './athlete-charts';
 import { Meter, Panel, Ring } from './design';
 
-const HERO_COLORS = ['#47d5bd', '#61a8ff', '#b29aff', '#69dca0'];
 const TABS = ['Performance', 'Training', 'Development', 'Programming', 'Decisions', 'Evidence'];
 
 /** Returns to where the profile was opened from (Home or a filtered directory). */
@@ -42,6 +41,7 @@ export function AthleteProfile({ athlete: a }: { athlete: Athlete }) {
   const metrics = metricRows(a);
   const best = bestTime(a);
   const gain = improvement(a);
+  const bestIndex = best === null ? -1 : a.races.indexOf(best);
   return (
     <>
       <BackLink />
@@ -53,7 +53,7 @@ export function AthleteProfile({ athlete: a }: { athlete: Athlete }) {
       >
         <div className="portrait-slot">
           {a.id === 'avery' ? (
-            <img src="/assets/avery.webp" alt="Synthetic demonstration athlete" />
+            <img src="/assets/avery.webp" alt="Synthetic demonstration athlete" width={285} height={273} />
           ) : (
             <>
               <Users size={48} strokeWidth={1} />
@@ -62,33 +62,46 @@ export function AthleteProfile({ athlete: a }: { athlete: Athlete }) {
           )}
         </div>
         <div className="identity-copy">
-          <small>ATHLETE / {a.group.toUpperCase()}</small>
+          <small>{a.group.toUpperCase()} · NORTH ATLANTA XC</small>
           <h2>{a.name}</h2>
-          <p>
-            <CalendarDays size={14} /> Development season · Demo
-          </p>
-          <div className="identity-stats">
+          <span className="identity-rule" aria-hidden="true" />
+          <div className="identity-pb">
             <div>
               <small>5K PERSONAL BEST</small>
               <strong>{best === null ? '—' : clock(best)}</strong>
             </div>
-            <div>
-              <small>IMPROVEMENT</small>
-              <strong className="positive">
-                {gain === null ? '—' : `${gain}s`} <ArrowUpRight size={18} />
-              </strong>
+            <div className="positive">
+              <strong>{gain === null ? '—' : `▼ ${gain}s`}</strong>
+              <small>since first race</small>
             </div>
+          </div>
+          <div className="identity-stats">
             <div>
               <small>RACE RECORDS</small>
               <strong>{a.races.length}</strong>
             </div>
+            <div>
+              <small>FIRST RACE</small>
+              <strong>{a.races.length ? clock(a.races[0]) : '—'}</strong>
+            </div>
+            <div>
+              <small>IMPROVEMENT</small>
+              <strong>{gain === null ? '—' : `${gain}s`}</strong>
+            </div>
           </div>
         </div>
-        <div className="hero-gauges">
+        <div className="hero-gauges" aria-label="Performance overview">
+          <h3>
+            <Activity size={16} aria-hidden="true" /> Performance overview
+          </h3>
           {metrics.slice(0, 4).map(({ key, label, ratio }, i) => (
-            <div key={key} style={{ color: HERO_COLORS[i] }}>
-              <Ring value={percent(ratio)} label={label} />
-              <small>{ratio.join(' / ')}</small>
+            <div key={key}>
+              <Ring value={percent(ratio)} label={label} tone={(i + 1) as 1 | 2 | 3 | 4} />
+              <span>{label}</span>
+              <small>
+                {ratio.join(' / ')}
+                {key === 'miles' ? ' mi' : ''}
+              </small>
             </div>
           ))}
         </div>
@@ -103,24 +116,54 @@ export function AthleteProfile({ athlete: a }: { athlete: Athlete }) {
           ))}
         </Tabs.List>
         <Tabs.Content value="overview">
-          <div className="panels">
-            <Panel title="Execution profile" detail="Recorded / prescribed">
+          <div className="profile-grid">
+            <Panel title="Execution profile" icon={<Activity size={18} />} detail="Recorded / prescribed">
               <ExecutionRadar athlete={a} />
             </Panel>
-            <Panel title="Race development" detail="5K · elapsed time">
+            <Panel title="Race development" icon={<TrendingUp size={18} />} detail="5K · elapsed time">
               <RaceTrend athlete={a} />
             </Panel>
-          </div>
-          <Panel title="Training execution" detail="Recorded totals · not percentiles">
-            <div className="execution">
-              <Ring value={percent(a.sessions)} label="Completion" />
-              <div>
+            <Panel title="Training execution" icon={<Target size={18} />} detail="Recorded totals">
+              <Ring value={percent(a.sessions)} label="Completion" size="lg" />
+              <ul className="checklist">
                 {metrics.map(({ key, label, ratio }) => (
-                  <Meter key={key} label={label} value={percent(ratio)} detail={ratio.join(' / ')} />
+                  <li key={key}>
+                    <CheckCircle2 size={16} aria-hidden="true" />
+                    <span>{label}</span>
+                    <b>
+                      {ratio.join(' / ')}
+                      {key === 'miles' ? ' mi' : ''}
+                    </b>
+                  </li>
                 ))}
-              </div>
-            </div>
-          </Panel>
+              </ul>
+            </Panel>
+          </div>
+          <div className="profile-grid lower">
+            <Panel
+              title="Execution detail"
+              icon={<ListChecks size={18} />}
+              detail="Recorded totals · not percentiles"
+            >
+              {metrics.map(({ key, label, ratio }) => (
+                <Meter key={key} label={label} value={percent(ratio)} detail={ratio.join(' / ')} />
+              ))}
+            </Panel>
+            <Panel title="Race results" icon={<Trophy size={18} />} detail="Fictional records · newest first">
+              <ul className="results">
+                {a.races
+                  .map((r, i) => ({ r, i }))
+                  .reverse()
+                  .map(({ r, i }) => (
+                    <li key={i}>
+                      <span>Race {i + 1}</span>
+                      <b>{clock(r)}</b>
+                      {i === bestIndex ? <em className="pr-badge">PR</em> : <em />}
+                    </li>
+                  ))}
+              </ul>
+            </Panel>
+          </div>
         </Tabs.Content>
         <Tabs.Content value="performance">
           <Panel title="Race progression" detail="Fictional race records">

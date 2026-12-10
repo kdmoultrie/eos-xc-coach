@@ -92,18 +92,22 @@ export function ExecutionRadar({ athlete }: { athlete: Athlete }) {
 
 /** 5K race development by race ordinal (faster is higher). */
 export function RaceTrend({ athlete }: { athlete: Athlete }) {
-  const { ink, line, accent } = useChartColors();
+  const { ink, line, accent, dark } = useChartColors();
+  const best = athlete.races.length ? Math.min(...athlete.races) : null;
   return (
     <Chart
       label={athlete.races.map(clock).join(', ')}
       table={{
         caption: `${athlete.name} 5K race times by race ordinal`,
         head: ['Race', 'Time'],
-        rows: athlete.races.map((r, i) => [`Race ${i + 1}`, clock(r)]),
+        rows: athlete.races.map((r, i) => [
+          `Race ${i + 1}`,
+          clock(r) + (r === best ? ' (personal best)' : ''),
+        ]),
       }}
       option={{
         tooltip: { trigger: 'axis', valueFormatter: (v) => clock(Number(v)) },
-        grid: { left: 52, right: 20, top: 22, bottom: 35 },
+        grid: { left: 52, right: 28, top: 40, bottom: 35 },
         xAxis: {
           type: 'category',
           data: athlete.races.map((_, i) => `Race ${i + 1}`),
@@ -121,10 +125,29 @@ export function RaceTrend({ athlete }: { athlete: Athlete }) {
         series: [
           {
             type: 'line',
-            data: [...athlete.races],
+            // The personal best carries a PR callout.
+            data: athlete.races.map((r) =>
+              r === best
+                ? {
+                    value: r,
+                    symbolSize: 12,
+                    label: {
+                      show: true,
+                      position: 'top' as const,
+                      formatter: `${clock(r)}  PR`,
+                      color: dark ? '#071923' : '#fff',
+                      backgroundColor: accent,
+                      padding: [4, 8],
+                      borderRadius: 4,
+                      fontWeight: 'bold' as const,
+                    },
+                  }
+                : r,
+            ),
             itemStyle: { color: accent },
             lineStyle: { width: 3 },
             symbolSize: 7,
+            areaStyle: { origin: 'end' as const, color: accent, opacity: 0.08 },
           },
         ],
       }}

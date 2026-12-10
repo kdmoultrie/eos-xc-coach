@@ -8,8 +8,19 @@ const { repository } = require('../../lib/repository.ts');
 const nav = require('../../lib/navigation.ts');
 const baseline = require('./baseline-athletes.json');
 
-test('fixtures are value-identical to the EEF-007R candidate', () => {
-  assert.deepEqual(JSON.parse(JSON.stringify(athletes)), baseline);
+// B-19 renamed the 45 generated records so first names follow their group; every value is unchanged.
+const withoutGeneratedNames = (rows) => rows.map((a) => (a.id.startsWith('demo-') ? { ...a, name: undefined } : a));
+
+test('fixture values are identical to the EEF-007R candidate (generated names excepted, B-19)', () => {
+  assert.deepEqual(withoutGeneratedNames(JSON.parse(JSON.stringify(athletes))), withoutGeneratedNames(baseline));
+  assert.deepEqual(athletes.slice(0, 3).map((a) => a.name), ['Avery Carter', 'Jordan Mitchell', 'Sydney Reed']);
+});
+
+test('generated names are unique and match the group', () => {
+  assert.equal(new Set(athletes.map((a) => a.name)).size, 48);
+  const girls = ['Emma', 'Morgan', 'Riley', 'Taylor', 'Ava', 'Harper', 'Nora', 'Mia', 'Claire'];
+  for (const a of athletes.filter((x) => x.id.startsWith('demo-')))
+    assert.equal(girls.includes(a.name.split(' ')[0]), a.group.startsWith('Girls'), a.name + ' ' + a.group);
 });
 
 test('fixtures cannot be mutated at runtime', () => {

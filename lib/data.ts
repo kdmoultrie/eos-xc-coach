@@ -53,16 +53,26 @@ const GROUPS: readonly TrainingGroup[] = [
 ];
 const MILE_TARGETS = [21, 28, 34, 41, 28, 35, 46, 56];
 const BASE_5K = [1600, 1450, 1250, 1140, 1350, 1200, 1080, 1000];
-const FIRST = ['Emma', 'Lucas', 'Morgan', 'Ethan', 'Riley', 'Noah', 'Taylor', 'Casey', 'Alex'];
+// B-19: fictional first names follow the training group (the baseline mixed them).
+const GIRLS = ['Emma', 'Morgan', 'Riley', 'Taylor', 'Ava', 'Harper', 'Nora', 'Mia', 'Claire'];
+const BOYS = ['Lucas', 'Ethan', 'Noah', 'Alex', 'Liam', 'Owen', 'Caleb', 'Mason', 'Ryan'];
 const LAST = ['Hayes', 'Rivera', 'Ellis', 'Brooks', 'Bennett'];
 
-// 45 additional generated review records (same formula as the EEF-007 baseline).
+// 45 additional generated review records (same values as the EEF-007 baseline; names per B-19).
+function generatedName(i: number): string {
+  const girls = i % 8 < 4;
+  // Position of this record among generated records of the same sex.
+  const idx = Math.floor(i / 8) * 4 + (i % 4);
+  const first = girls ? GIRLS : BOYS;
+  return `${first[idx % first.length]} ${LAST[Math.floor(idx / first.length)]}`;
+}
+
 const generated: Athlete[] = Array.from({ length: 45 }, (_, i) => {
   const target = MILE_TARGETS[i % 8];
   const base = BASE_5K[i % 8] + Math.floor(i / 8) * 13;
   return {
     id: `demo-${i + 1}`,
-    name: `${FIRST[i % 9]} ${LAST[Math.floor(i / 9)]}`,
+    name: generatedName(i),
     group: GROUPS[i % 8],
     races: [base + 40, base + 25, base + 12, base],
     sessions: [20 + (i % 6), 25],

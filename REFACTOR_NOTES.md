@@ -13,6 +13,7 @@ XC Intelligence V5.33.1 integration. Fictional data only.
 | `007R-p2` | Routes, typed domain, shared shell |
 | `007R-p3` | Acceptance defect fixes |
 | `007R-p3.1` | B-09 light accent and B-15 CTP-006 calculations (rulings 9 Dec 2026) |
+| `007R-p4` | Phase 4 fidelity: Coach Home to VR-005, Profile to VR-003, single stylesheet |
 
 Roll back: `git checkout <tag>` then `npm ci`. No data migration; the theme key `eef-theme` is unchanged.
 
@@ -57,6 +58,25 @@ Set `NEXT_TELEMETRY_DISABLED=1` so builds make no outbound calls.
   reports 0 violations in all 12 scanned views.
 - **B-15:** `lib/domain/dosage.ts` implements the CTP-006 fixtures (dosage, no final rest, unknown
   recovery stays unknown, original/effective/actual kept separate) with tests. Domain only; no UI.
+
+## Phase 4 (rulings 9 Dec 2026: Home follows VR-005; radar keeps six recorded measures)
+
+- **B-16:** one token-based stylesheet replaces the three stacked layers; chart and gauge colours
+  come from theme tokens.
+- **B-17 Coach Home (VR-005):** photo hero with title, overlapping KPI strip with race countdown,
+  trend with fill and per-team deltas since race 1, execution ring with bars, readiness gauge
+  (shown as not established: no check-in data), group overview with chips and mileage targets,
+  today's practice, schedule with date chips, alerts and actions (the review queue, with a link to
+  all 17 in the directory), quick actions to the seven destinations (later ones marked Planned).
+  Not reproduced because the data does not exist: training load, injury status, readiness
+  number, deltas against earlier periods, locations, messaging and import actions.
+- **B-18 Profile (VR-003):** blended portrait, italic display name, large personal best with the
+  improvement, performance overview with four coloured gauges, PR callout on the race chart,
+  three-column overview, race results with PR badge. Radar keeps the six recorded measures.
+- **B-19:** the 45 generated records' first names now follow their group; all values unchanged
+  (unit-tested). Directory "review=1" filter lists the review queue.
+- **B-21 (partial):** Home is titled Coach Home. Browser title and favicon unchanged (no approved asset).
+- **B-20 deferred:** fonts stay system fonts; no licensed display face was supplied.
 
 ## Waiting on rulings
 

@@ -48,10 +48,13 @@ async function openDirectory(page) {
 
   // ---------- Home ----------
   const strip = (await page.locator('.scorestrip').innerText()).replace(/\s+/g, ' ').trim();
-  check('H1', 0, 'Home score strip values', strip === 'Roster 48 Completion 90% Avg. mileage 33.5 mi Attendance 91% Review queue 17', strip);
+  // Phase 4 (VR-005) strip adds labels and a countdown; the figures are unchanged.
+  const figures = ['48', '90%', '33.5 mi', '91%', '17'];
+  check('H1', 0, 'Home score strip figures 48 / 90% / 33.5 mi / 91% / 17', figures.every((f) => strip.includes(f)), strip);
   await page.locator('.switches button', { hasText: 'Girls' }).click();
   const girls = (await page.locator('.dashboard-grid table:not([data-chart-table]) tbody tr').allInnerTexts()).map((r) => r.replace(/\s+/g, ' ').trim());
-  check('H2', 0, 'Girls group table', girls.join(' / ') === 'Girls G1 6 88% / Girls G2 7 90% / Girls G3 7 89% / Girls G4 6 92%', girls.join(' / '));
+  const expected = [['Girls G1', '6', '88%'], ['Girls G2', '7', '90%'], ['Girls G3', '7', '89%'], ['Girls G4', '6', '92%']];
+  check('H2', 0, 'Girls group table (roster and completion)', girls.length === 4 && expected.every(([g, n, c], i) => girls[i].includes(g) && girls[i].includes(` ${n} `) && girls[i].endsWith(c)), girls.join(' / '));
   await page.locator('.switches button', { hasText: 'Mileage' }).click();
   check('H3', 0, 'Home 5K/Mileage toggle', (await page.locator('.switches .chosen', { hasText: 'Mileage' }).count()) === 1);
   const heroBg = await page.locator('.coach-hero').evaluate((e) => getComputedStyle(e).backgroundImage);
@@ -71,7 +74,8 @@ async function openDirectory(page) {
   await page.fill('input[aria-label="Search athletes"]', 'ha');
   await page.waitForTimeout(150);
   const hCount = await page.locator('.athlete-card').count();
-  check('A2', 0, 'Search "ha" returns 13', hCount === 13, hCount);
+  // 13 before B-19 renamed the generated records; 22 after (Hayes, Harper, Hamilton…).
+  check('A2', 0, 'Search "ha" returns 22', hCount === 22, hCount);
   await page.fill('input[aria-label="Search athletes"]', '');
   await page.selectOption('select[aria-label="Training group"]', 'Girls G3');
   await page.waitForTimeout(150);

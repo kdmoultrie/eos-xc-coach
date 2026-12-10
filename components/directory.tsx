@@ -2,9 +2,9 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ArrowUpRight, Search } from 'lucide-react';
+import { ArrowUpRight, Search, X } from 'lucide-react';
 import { repository } from '../lib/repository';
-import { bestTime, clock, percent } from '../lib/domain/metrics';
+import { REVIEW_THRESHOLD, bestTime, clock, needsReview, percent } from '../lib/domain/metrics';
 import { Ring } from './design';
 
 type View = 'Cards' | 'Roster';
@@ -17,8 +17,9 @@ export function Directory() {
   const [q, setQ] = useState(params.get('q') ?? '');
   const group = params.get('group') ?? 'All';
   const view: View = params.get('view') === 'roster' ? 'Roster' : 'Cards';
+  const reviewOnly = params.get('review') === '1';
 
-  const update = (next: { q?: string; group?: string; view?: View }) => {
+  const update = (next: { q?: string; group?: string; view?: View; review?: boolean }) => {
     const p = new URLSearchParams(params.toString());
     const set = (k: string, v: string | undefined, dflt: string) => {
       if (v === undefined) return;
@@ -28,13 +29,19 @@ export function Directory() {
     set('q', next.q, '');
     set('group', next.group, 'All');
     set('view', next.view?.toLowerCase(), 'cards');
+    if (next.review === false) p.delete('review');
     const qs = p.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
   const rows = repository
     .list()
-    .filter((a) => (group === 'All' || a.group === group) && a.name.toLowerCase().includes(q.toLowerCase()));
+    .filter(
+      (a) =>
+        (group === 'All' || a.group === group) &&
+        a.name.toLowerCase().includes(q.toLowerCase()) &&
+        (!reviewOnly || needsReview(a)),
+    );
   const returnTo = encodeURIComponent(`/athletes/${params.toString() ? '?' + params.toString() : ''}`);
 
   return (
@@ -62,6 +69,14 @@ export function Directory() {
           </button>
         ))}
       </div>
+      {reviewOnly && (
+        <p className="filter-chip">
+          Review queue: completion below {REVIEW_THRESHOLD}%
+          <button aria-label="Remove review filter" onClick={() => update({ review: false })}>
+            <X size={14} />
+          </button>
+        </p>
+      )}
       {!rows.length && <p>No matching athletes.</p>}
       <div className={view === 'Roster' ? 'roster list-mode' : 'roster'}>
         {rows.map((a) => {

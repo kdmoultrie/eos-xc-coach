@@ -61,8 +61,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useChartColors() {
   const { dark } = useTheme();
   return {
-    ink: dark ? '#9caabd' : '#526477',
-    line: dark ? '#28333f' : '#dce3ea',
+    dark,
+    ink: dark ? '#9db2c3' : '#526575',
+    line: dark ? '#22405a' : '#dce3ea',
     accent: dark ? '#47d5bd' : '#07746f',
+    /** Boys, Girls series colours (graphics need 3:1 against the surface in each theme). */
+    series: dark ? ['#38bdf8', '#a78bfa'] : ['#0369a1', '#6d28d9'],
   };
 }

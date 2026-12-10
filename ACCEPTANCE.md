@@ -1,7 +1,8 @@
 # EEF-007R acceptance record — release candidate 007R-rc1
 
 Audit and plan: EEF-CTP-001 (approved 9 Dec 2026). Phase 4 visual fidelity approved 10 Dec 2026.
-Disposition: **release candidate, awaiting founder acceptance.** No deployment performed.
+Disposition: **accepted by the founder on 10 Dec 2026.** Deployed by the founder to Netlify from GitHub
+(`kdmoultrie/eos-xc-coach`, branch `main`); Claude performed no deployment.
 
 ## Founder rulings applied
 
@@ -13,6 +14,7 @@ Disposition: **release candidate, awaiting founder acceptance.** No deployment p
 | 9 Dec 2026 | B-09 light accent fixed to pass WCAG AA; B-15 CTP-006 calculations included in 007R |
 | 9 Dec 2026 | Coach Home follows VR-005; profile radar keeps the six recorded measures |
 | 10 Dec 2026 | Phase 4 approved: Coach Home, Profile, Directory styling, listed omissions and deferrals |
+| 10 Dec 2026 | Founder checked the Netlify build on desktop and phone; 007R-rc1 accepted |
 
 ## Work packages
 
@@ -38,5 +40,5 @@ Disposition: **release candidate, awaiting founder acceptance.** No deployment p
 | Horizontal overflow and 44 px touch targets at 320 px | Pass |
 | Network | No runtime requests leave the site; build telemetry disabled on Netlify |
 
-Not yet verified: real iOS/Android devices, Safari, Edge, screen readers, field performance
-(LCP/INP/CLS). Evidence logs and screenshots are in the evidence package delivered with this release.
+Founder check: the Netlify build on a phone. Not yet verified: Safari and Edge on desktop, screen readers,
+field performance (LCP/INP/CLS). Evidence logs and screenshots are in the evidence package delivered with this release.

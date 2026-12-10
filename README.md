@@ -1,7 +1,7 @@
 # EOS XC Coach Experience — EEF-007R
 
 Independent Next.js application using fictional data only. No production integration, no
-authentication, no connection to XC Intelligence V5.33.1. Release candidate `007R-rc1`.
+authentication, no connection to XC Intelligence V5.33.1. Release 007R, accepted 10 Dec 2026.
 
 ## Install and run (Windows PowerShell)
 

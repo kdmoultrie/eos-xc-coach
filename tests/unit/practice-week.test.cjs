@@ -17,6 +17,7 @@ const samples = () => seed.sampleVersions();
 const sample = (id) => samples().find((v) => v.recordId === id);
 const tuesday = () => JSON.parse(JSON.stringify(sample(seed.SAMPLE_IDS.thresholdPractice).content));
 const week = () => JSON.parse(JSON.stringify(sample(seed.SAMPLE_IDS.week).content));
+const prim = (t) => t.components.find((c) => c.kind === 'primary');
 const codes = (issues) => issues.map((i) => `${i.level}:${i.code}`);
 
 test('every sample record is valid for its kind (no errors)', () => {
@@ -30,12 +31,12 @@ test('practice structure distance: running components plus the workout’s work 
   // ½ mi (805) + 5 × 1000 (time recovery, no distance) + 400 strides + 2 mi (3219); strength/recovery excluded
   assert.equal(p.structureMeters(tuesday()), 805 + 5000 + 400 + 3219);
   const t = tuesday();
-  t.components[1].workout.copy.body.rep = { seconds: 255 }; // time-only reps: distance unknown
+  prim(t).workout.copy.body.rep = { seconds: 255 }; // time-only reps: distance unknown
   assert.equal(p.structureMeters(t), null);
 });
 
 test('pace slots: one rep pace for repeats, one per progression stage', () => {
-  assert.deepEqual(p.paceSlots(tuesday().components[1].workout.copy), ['Rep pace']);
+  assert.deepEqual(p.paceSlots(prim(tuesday()).workout.copy), ['Rep pace']);
   const thu = sample(seed.SAMPLE_IDS.progressionPractice).content;
   assert.deepEqual(p.paceSlots(p.primaryOf(thu).workout.copy), ['Stage 1', 'Stage 2', 'Stage 3']);
 });
@@ -48,7 +49,7 @@ test('practice rules: primary workout required, one primary, a group, totals and
     components: t.components.map((c) => (c.kind === 'primary' ? { ...c, workout: undefined } : c)),
   };
   assert.ok(codes(p.validatePractice(noWorkout)).includes('error:primary.workout'));
-  const two = { ...t, components: [...t.components, { ...t.components[1], id: 'x' }] };
+  const two = { ...t, components: [...t.components, { ...prim(t), id: 'x' }] };
   assert.ok(codes(p.validatePractice(two)).includes('error:primary.multiple'));
   const none = { ...t, groups: t.groups.map((g) => ({ ...g, included: false })) };
   assert.ok(codes(p.validatePractice(none)).includes('error:groups.none'));
@@ -105,9 +106,9 @@ test('practice lifecycle: drafts are hidden, authorized practices are locked, pu
 test('a practice keeps its own copy of the workout: revising the workout does not change it', () => {
   const t = tuesday();
   const v = lc.createDraft('px-1', t, head, T, 'practice');
-  t.components[1].workout.copy.body.reps = 8; // the source object changes later
-  assert.equal(v.content.components[1].workout.copy.body.reps, 5);
-  assert.ok(Object.isFrozen(v.content.components[1].workout.copy.body));
+  prim(t).workout.copy.body.reps = 8; // the source object changes later
+  assert.equal(prim(v.content).workout.copy.body.reps, 5);
+  assert.ok(Object.isFrozen(prim(v.content).workout.copy.body));
 });
 
 test('a record cannot change kind on save', async () => {
@@ -134,19 +135,21 @@ test('week dates: Monday start, seven days, Monday of any date', () => {
   assert.equal(wk.addDays('2027-12-29', 7), '2028-01-05');
 });
 
-test('week summary for Girls G3: 35 mi, 2 quality, 2 strength, long run 8 mi on Saturday, 6 running days', () => {
+test('week summary for Girls G3: 34 mi (locked 06.14 week), 2 quality, 2 strength, long run 8 mi on Saturday, 6 running days', () => {
   const s = wk.weekSummary(week(), 'Girls G3');
-  assert.equal(s.totalMiles, 35);
+  assert.equal(s.totalMiles, 34);
   assert.equal(s.qualitySessions, 2);
   assert.equal(s.strengthSessions, 2);
   assert.deepEqual(s.longRun, { day: 5, miles: 8 });
-  assert.equal(Math.round(s.longRunShare * 1000) / 10, 22.9);
+  assert.equal(Math.round(s.longRunShare * 1000) / 10, 23.5);
   assert.equal(s.runningDays, 6);
 });
 
 test('week rules: Monday start, focus, rest-day miles, missing miles, quality day without a practice', () => {
   const w = week();
-  assert.deepEqual(codes(wk.validateWeek(w)), ['warning:day.practice']); // Thursday is unlinked in the sample
+  assert.deepEqual(codes(wk.validateWeek(w)), []);
+  const unlinked = { ...w, days: w.days.map((d, i) => (i === 3 ? { ...d, practiceId: null } : d)) };
+  assert.deepEqual(codes(wk.validateWeek(unlinked)), ['warning:day.practice']);
   assert.ok(codes(wk.validateWeek({ ...w, weekStart: '2027-07-13' })).includes('error:week.start'));
   const days = w.days.map((d, i) => (i === 0 ? { ...d, focus: '' } : d));
   assert.ok(codes(wk.validateWeek({ ...w, days })).includes('error:day.focus'));
@@ -160,14 +163,17 @@ test('week rules: Monday start, focus, rest-day miles, missing miles, quality da
 
 test('week reconciles each group’s day miles with the linked practice', () => {
   const w = week();
-  const practices = new Map([[seed.SAMPLE_IDS.thresholdPractice, tuesday()]]);
-  assert.deepEqual(codes(wk.validateWeek(w, practices)), ['warning:day.practice']);
-  const mileage = { ...w.mileage, 'Girls G3': [5, 6, 5, 6, 4, 8, null] }; // practice prescribes 7 mi
+  const practices = new Map([
+    [seed.SAMPLE_IDS.thresholdPractice, tuesday()],
+    [seed.SAMPLE_IDS.progressionPractice, sample(seed.SAMPLE_IDS.progressionPractice).content],
+  ]);
+  assert.deepEqual(codes(wk.validateWeek(w, practices)), []);
+  const mileage = { ...w.mileage, 'Girls G3': [5, 7, 5, 6, 4, 8, null] }; // practice prescribes 6 mi
   const out = wk.validateWeek({ ...w, mileage }, practices);
   assert.ok(codes(out).includes('warning:miles.reconcile'));
   assert.match(
     out.find((i) => i.code === 'miles.reconcile').message,
-    /Girls G3 Tuesday: 6 mi planned, the practice prescribes 7.0 mi/,
+    /Girls G3 Tuesday: 7 mi planned, the practice prescribes 6.0 mi/,
   );
   const wrongDay = {
     ...w,

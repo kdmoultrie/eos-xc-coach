@@ -9,6 +9,19 @@ import type { Issue } from './workout';
 export type Intensity = 'easy' | 'quality' | 'endurance' | 'recovery' | 'rest';
 export const INTENSITIES: readonly Intensity[] = ['easy', 'quality', 'endurance', 'recovery', 'rest'];
 
+/** A strength, plyometric or recovery session planned on a day without a practice (coach-entered). */
+export interface DaySession {
+  readonly name: string;
+  readonly minutes?: number;
+  readonly events?: number;
+  readonly optionalMinutes?: number;
+}
+export interface DaySessions {
+  readonly strength?: DaySession;
+  readonly plyometrics?: DaySession;
+  readonly recovery?: DaySession;
+}
+
 export interface WeekDay {
   readonly focus: string;
   readonly intensity: Intensity;
@@ -18,6 +31,8 @@ export interface WeekDay {
   readonly supplemental: string;
   /** Practice record planned for this day, if any. */
   readonly practiceId: string | null;
+  /** Sessions for days without a practice; a linked practice's components take their place. */
+  readonly sessions?: DaySessions;
 }
 
 export interface WeekPlan {
@@ -106,6 +121,10 @@ export function validateWeek(w: WeekPlan, practices?: ReadonlyMap<string, Practi
     const name = DAY_NAMES[i];
     if (d.intensity !== 'rest' && !d.focus.trim())
       out.push(issue('error', 'day.focus', `${name} needs a session focus.`, path));
+    for (const [k, x] of Object.entries(d.sessions ?? {}))
+      for (const v of [x?.minutes, x?.events, x?.optionalMinutes])
+        if (v !== undefined && !(v >= 0))
+          out.push(issue('error', 'session.amount', `${name} ${k}: amounts can’t be negative.`, path));
     if (d.intensity === 'quality' && !d.practiceId)
       out.push(issue('warning', 'day.practice', `${name} is a quality day with no practice planned.`, path));
     for (const g of TRAINING_GROUPS) {

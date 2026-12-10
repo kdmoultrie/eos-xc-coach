@@ -62,6 +62,8 @@ export interface SeasonPlan {
   readonly phases: readonly Phase[];
   readonly competitions: readonly Competition[];
   readonly objectives: readonly string[];
+  /** How many weeks ahead (counting the current week) may be published. Default 2. */
+  readonly publicationHorizonWeeks?: number;
 }
 
 export interface Block extends Adaptations {
@@ -157,6 +159,17 @@ export function validateSeason(s: SeasonPlan): Issue[] {
     else if (c.date !== null && (c.date < s.start || c.date > s.end))
       out.push(issue('warning', 'competition.outside', `${c.name} is outside the season.`, path));
   });
+  if (
+    s.publicationHorizonWeeks !== undefined &&
+    !(
+      Number.isInteger(s.publicationHorizonWeeks) &&
+      s.publicationHorizonWeeks >= 1 &&
+      s.publicationHorizonWeeks <= 8
+    )
+  )
+    out.push(
+      issue('error', 'season.horizon', 'The publication horizon is 1 to 8 weeks.', 'publicationHorizonWeeks'),
+    );
   if (!s.competitions.some((c) => c.priority === 'A'))
     out.push(issue('warning', 'competition.noA', 'No A-priority competition is planned.', 'competitions'));
   return out;

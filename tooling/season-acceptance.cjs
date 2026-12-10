@@ -41,7 +41,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   await go(base + 'planning/', '.workspaces');
   const ws = await page.locator('.workspaces').innerText();
   const avail = await page.locator('.workspaces a').allInnerTexts();
-  check('C1', 'Center: 06.01, 06.02, 06.03 available; 06.14 held for its test list', ['Planning & Programming Dashboard', 'Season Planner', 'Phase & Block Builder'].every((n) => avail.some((a) => a.includes(n))) && /Programming Calendar\s*Held · Waiting for the 06.14 test list/.test(ws), avail.length);
+  check('C1', 'Center: 06.01, 06.02, 06.03 and (from 008.4.1) 06.14 available', ['Planning & Programming Dashboard', 'Season Planner', 'Phase & Block Builder', 'Programming Calendar'].every((n) => avail.some((a) => a.includes(n))) && ws.length > 0, avail.length);
 
   // ---------- Dashboard ----------
   await go(DB);
@@ -116,7 +116,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   const chips = await page.locator('.weekly-focus .week-chip').allInnerTexts();
   check('B2', 'Weekly focus rows carry season week numbers W5–W9', chips.join(',') === 'W5,W6,W7,W8,W9', chips.join(','));
   const wl = await page.locator('.workload-bars').innerText();
-  check('B3', 'Workload reads the Weekly Planner: W7 = 35 mi for Girls G3, other weeks not planned', wl.includes('35 mi') && (await page.locator('.workload').count()) === 0 && (await page.locator('.block-builder').innerText()).includes('1 of 5 weeks planned'), wl.replace(/\n/g, ' '));
+  check('B3', 'Workload reads the Weekly Planner: W7 = 34 mi for Girls G3, other weeks not planned', wl.includes('34 mi') && (await page.locator('.workload').count()) === 0 && (await page.locator('.block-builder').innerText()).includes('1 of 5 weeks planned'), wl.replace(/\n/g, ' '));
   await page.getByLabel('Ends (Sunday)').fill('2027-08-08');
   await settle();
   r = await rules();

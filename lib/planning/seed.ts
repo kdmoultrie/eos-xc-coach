@@ -156,6 +156,7 @@ const season2027: SeasonPlan = {
     { id: 'c4', name: 'Sectionals', date: '2027-10-30', priority: 'A' },
     { id: 'c5', name: 'State championship', date: '2027-11-06', priority: 'A' },
   ],
+  publicationHorizonWeeks: 2,
   objectives: [
     'Build a durable aerobic foundation (summer base)',
     'Develop threshold and aerobic power before racing (pre-competition)',
@@ -216,6 +217,7 @@ const tuesday: Practice = {
   ],
   components: [
     { id: 'c1', kind: 'warmUp', text: '½ mile easy + mobility', meters: 805 },
+    { id: 'c7', kind: 'plyometrics', text: 'Elastic Foundation A', events: 50 },
     {
       id: 'c2',
       kind: 'primary',
@@ -224,10 +226,10 @@ const tuesday: Practice = {
     },
     { id: 'c3', kind: 'secondary', text: '4 × 100 m strides', meters: 400 },
     { id: 'c4', kind: 'coolDown', text: '2 miles easy', meters: 3219 },
-    { id: 'c5', kind: 'strength', text: 'Strength A · 30 min' },
-    { id: 'c6', kind: 'recovery', text: 'Post-quality restoration · 12 min' },
+    { id: 'c5', kind: 'strength', text: 'Foundational Strength A', minutes: 30 },
+    { id: 'c6', kind: 'recovery', text: 'Post-quality restoration', minutes: 12 },
   ],
-  groups: groups([6, 6.5, 7, 7.5, 6.5, 7, 8, 9], [[365], [355], [345], [335], [345], [330], [315], [305]]),
+  groups: groups([6, 6.5, 6, 7.5, 6.5, 7, 8, 9], [[365], [355], [345], [335], [345], [330], [315], [305]]),
   coachingNotes: 'Threshold is controlled, not a race. Keep the 90 s recovery as an easy jog.',
 };
 
@@ -238,6 +240,7 @@ const thursday: Practice = {
   objectives: ['Progress smoothly from aerobic to threshold effort', 'Finish strong and relaxed'],
   components: [
     { id: 'c1', kind: 'warmUp', text: '1 mile easy + dynamic stretching', meters: 1609 },
+    { id: 'c5', kind: 'plyometrics', text: 'Elastic Foundation B', events: 50 },
     {
       id: 'c2',
       kind: 'primary',
@@ -245,10 +248,12 @@ const thursday: Practice = {
       workout: { ref: { recordId: 'rx-progression', version: 1 }, copy: progression },
     },
     { id: 'c3', kind: 'coolDown', text: '1 mile easy', meters: 1609 },
-    { id: 'c4', kind: 'strength', text: 'Strength B · glute, hip and core circuit' },
+    { id: 'c4', kind: 'strength', text: 'Foundational Strength B', minutes: 30 },
+    { id: 'c6', kind: 'recovery', text: 'Post-quality recovery', minutes: 12 },
   ],
   groups: groups(
-    [7, 7, 7.5, 8, 7, 7.5, 8, 9],
+    // Matches each group's Thursday miles in the Week 7 plan.
+    [4, 5, 6, 7, 5, 6, 8, 10],
     [
       [380, 365, 350],
       [370, 355, 340],
@@ -266,7 +271,7 @@ const thursday: Practice = {
 const MILEAGE: Record<TrainingGroup, (number | null)[]> = {
   'Girls G1': [3, 6, 3, 4, 2, 5, null],
   'Girls G2': [4, 6.5, 4, 5, 3, 7, null],
-  'Girls G3': [5, 7, 5, 6, 4, 8, null],
+  'Girls G3': [5, 6, 5, 6, 4, 8, null],
   'Girls G4': [6, 7.5, 6, 7, 5, 10, null],
   'Boys G1': [4, 6.5, 4, 5, 3, 7, null],
   'Boys G2': [5, 7, 5, 6, 4, 9, null],
@@ -289,6 +294,7 @@ const week7: WeekPlan = {
       strength: false,
       supplemental: 'Strides · mobility',
       practiceId: null,
+      sessions: { recovery: { name: 'Restoration', minutes: 10 } },
     },
     {
       focus: 'Threshold development',
@@ -303,13 +309,14 @@ const week7: WeekPlan = {
       strength: false,
       supplemental: 'Mobility',
       practiceId: null,
+      sessions: { recovery: { name: 'Restoration', minutes: 10 } },
     },
     {
       focus: 'Aerobic progression',
       intensity: 'quality',
       strength: true,
       supplemental: 'Strength B',
-      practiceId: null,
+      practiceId: SAMPLE_IDS.progressionPractice,
     },
     {
       focus: 'Aerobic restoration',
@@ -317,6 +324,8 @@ const week7: WeekPlan = {
       strength: false,
       supplemental: 'Mobility · recovery',
       practiceId: null,
+      // 70 prescribed + 4 optional recovery minutes in the week (locked 06.14 design).
+      sessions: { recovery: { name: 'Restoration', minutes: 11, optionalMinutes: 4 } },
     },
     {
       focus: 'Long run',
@@ -324,6 +333,7 @@ const week7: WeekPlan = {
       strength: false,
       supplemental: 'Post-run recovery',
       practiceId: null,
+      sessions: { recovery: { name: 'Restoration', minutes: 15 } },
     },
     {
       focus: 'Rest',

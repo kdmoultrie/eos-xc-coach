@@ -17,10 +17,12 @@ export const TRAINING_GROUPS: readonly TrainingGroup[] = [
   'Boys G4',
 ];
 
-export type ComponentKind = 'warmUp' | 'primary' | 'secondary' | 'coolDown' | 'strength' | 'recovery';
+export type ComponentKind =
+  'warmUp' | 'plyometrics' | 'primary' | 'secondary' | 'coolDown' | 'strength' | 'recovery';
 
 export const COMPONENT_KINDS: readonly ComponentKind[] = [
   'warmUp',
+  'plyometrics',
   'primary',
   'secondary',
   'coolDown',
@@ -48,6 +50,12 @@ export interface PracticeComponent {
   readonly text: string;
   /** Planned running distance for warm-up, secondary and cool-down. */
   readonly meters?: number;
+  /** Strength and recovery: planned minutes (founder ruling 10 Dec 2026: coach-entered, no exercise content). */
+  readonly minutes?: number;
+  /** Plyometrics: planned foot contacts / events. */
+  readonly events?: number;
+  /** Recovery: extra minutes an athlete may add if they need more than what's prescribed. */
+  readonly optionalMinutes?: number;
   /** Primary only: the authorized workout it uses, copied so later revisions never change this practice. */
   readonly workout?: { readonly ref: WorkoutRef; readonly copy: Workout };
 }
@@ -145,6 +153,9 @@ export function validatePractice(p: Practice): Issue[] {
       out.push(issue('error', 'component.empty', 'Describe every session component.', path));
     if (c.meters !== undefined && !(c.meters >= 0))
       out.push(issue('error', 'component.meters', 'Distances can’t be negative.', path));
+    for (const k of ['minutes', 'events', 'optionalMinutes'] as const)
+      if (c[k] !== undefined && !(c[k]! >= 0))
+        out.push(issue('error', 'component.amount', 'Minutes and events can’t be negative.', path));
   });
 
   const included = p.groups.filter((g) => g.included);

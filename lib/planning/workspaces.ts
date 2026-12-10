@@ -73,8 +73,9 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
   {
     code: '06.14',
     name: 'Programming Calendar',
-    status: 'held',
-    note: 'Waiting for the 06.14 test list',
+    href: '/planning/programming-calendar/',
+    status: 'available',
+    note: 'Integrated calendar',
   },
   { code: '06.15', name: 'Program Library', status: 'planned', note: 'Slice 008.5' },
 ];

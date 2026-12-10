@@ -18,6 +18,7 @@ import {
 import { addDays } from '../../lib/planning/week';
 import { monthDay, SNAPSHOT_DATE } from '../../lib/snapshot';
 import { Panel } from '../design';
+import { NumberInput } from './fields';
 import {
   LifecycleActions,
   MessageBanner,
@@ -262,6 +263,13 @@ export function SeasonPlanner() {
                     <input type="date" value={draft.end} onChange={(e) => set({ end: e.target.value })} />
                   </label>
                 </div>
+                <NumberInput
+                  label="Publication horizon"
+                  unit="weeks"
+                  integer
+                  value={draft.publicationHorizonWeeks ?? 2}
+                  onChange={(n) => set({ publicationHorizonWeeks: n })}
+                />
                 <label className="field">
                   <span>Season objectives and milestones (one per line)</span>
                   <textarea

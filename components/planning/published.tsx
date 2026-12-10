@@ -3,7 +3,16 @@
 // planning store. Drafts and unpublished versions never appear here.
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ChevronRight, ClipboardList, Dumbbell, Footprints, HeartPulse, Timer, Zap } from 'lucide-react';
+import {
+  ChevronRight,
+  ClipboardList,
+  Dumbbell,
+  Footprints,
+  HeartPulse,
+  Rabbit,
+  Timer,
+  Zap,
+} from 'lucide-react';
 import type { PracticeVersion } from '../../lib/planning/lifecycle';
 import { BrowserPlanningRepository } from '../../lib/planning/browser-repository';
 import { paceSlots, primaryOf, type ComponentKind } from '../../lib/planning/practice';
@@ -43,6 +52,7 @@ export function usePublishedPractices(date: string): Published {
 
 const ICONS: Record<ComponentKind, typeof Timer> = {
   warmUp: Footprints,
+  plyometrics: Rabbit,
   primary: Timer,
   secondary: Zap,
   coolDown: Footprints,
@@ -70,13 +80,14 @@ export function TodaysPracticeCard({ date }: { date: string }) {
           <h4 className="practice-title">{p.content.title}</h4>
           <ul className="practice-list">
             {p.content.components
-              .filter((c) => c.kind !== 'secondary' && c.kind !== 'coolDown')
+              .filter((c) => c.kind !== 'secondary' && c.kind !== 'coolDown' && c.kind !== 'plyometrics')
               .map((c) => {
                 const Icon = ICONS[c.kind];
                 return (
                   <li key={c.id} className={c.kind === 'primary' ? 'current' : undefined}>
                     <Icon size={16} aria-hidden="true" />
                     {c.text || c.workout?.copy.title}
+                    {c.minutes ? ` · ${c.minutes} min` : ''}
                   </li>
                 );
               })}
@@ -97,6 +108,7 @@ export function TodaysPracticeCard({ date }: { date: string }) {
 
 const COMPONENT_LABELS: Record<ComponentKind, string> = {
   warmUp: 'Warm-up',
+  plyometrics: 'Plyometrics',
   primary: 'Primary workout',
   secondary: 'Secondary',
   coolDown: 'Cool-down',
@@ -147,6 +159,9 @@ export function TodaysPractice({ date }: { date: string }) {
                       <b>{COMPONENT_LABELS[c.kind]}</b> · {c.text}
                       {c.workout && <> · {describeBody(c.workout.copy.body)}</>}
                       {c.meters ? <> · {toMiles(c.meters).toFixed(1)} mi</> : null}
+                      {c.minutes ? <> · {c.minutes} min</> : null}
+                      {c.optionalMinutes ? <> (+{c.optionalMinutes} optional)</> : null}
+                      {c.events ? <> · {c.events} events</> : null}
                     </span>
                   </li>
                 );

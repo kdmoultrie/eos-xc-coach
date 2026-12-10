@@ -141,3 +141,12 @@ starts without the missing Package 06 register and training content (those works
 - Screens: `/planning/dashboard/` (read only), `/planning/season-planner/`, `/planning/phase-block-builder/`. Block workload reads the Weekly Planner's weeks; unplanned weeks show “—”.
 - 06.14 Programming Calendar is held until its test list is supplied. Not built (no approved rule/data): season development emphasis curve (VR-022), block progression criteria and adaptation status (need Intelligence, release 011).
 - Evidence: gates pass; unit 63/63; 007R 59/59; Workout 35/35; Practice & Week 65/65; Season 50/50; 007R screens identical to 008.3.
+
+## 008.4.1 — 06.14 Programming Calendar (VR-102, VR-103)
+
+- Built to the 18 acceptance tests the founder approved on 10 Dec 2026 (plan doc), with his rulings: strength, plyometric and recovery work are coach-entered session names with minutes or events (no exercise content; 06.09–06.11 stay held); optional recovery minutes are extra an athlete may add; the sample Week 7 matches the locked design (Girls G3 Tue 6 mi, 34 mi week).
+- Data: practice components gain `plyometrics` and `minutes` / `events` / `optionalMinutes`; week days gain `sessions` for days without a practice; the season gains `publicationHorizonWeeks` (default 2, set in the Season Planner).
+- `lib/planning/calendar.ts`: day programme per population (running from the week plan; other domains from the linked practice, else the day's sessions), weekly totals, deterministic conflicts, publication queue, horizon, day swap.
+- Screen `/planning/programming-calendar/`: season, month, week and day views; population (group or athlete; athletes show their group until 008.5); domain filters; day detail; conflicts; publication queue and publish (head coach, authorized weeks inside the horizon); reschedule with impact review (draft weeks update in place; authorized or published weeks get a new draft version).
+- Fixture changes: Thursday's practice is linked in Week 7 and its group totals match the week; earlier suites updated accordingly (practice/week W1–W6, season B3, C1). Home's practice card now reads “Foundational Strength A · 30 min” from the record.
+- Evidence: gates pass; unit 74/74; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42 (all 18 approved tests).

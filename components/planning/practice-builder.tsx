@@ -35,6 +35,7 @@ import { fromMiles, toMiles } from './units';
 
 export const COMPONENT_LABELS: Record<ComponentKind, string> = {
   warmUp: 'Warm-up',
+  plyometrics: 'Plyometrics',
   primary: 'Primary workout',
   secondary: 'Secondary / strides',
   coolDown: 'Cool-down',
@@ -317,6 +318,30 @@ export function PracticeBuilder() {
                             unit="mi"
                             value={miles(c.meters)}
                             onChange={(mi) => setComponent(i, { meters: meters(mi) })}
+                          />
+                        )}
+                        {(c.kind === 'strength' || c.kind === 'recovery') && (
+                          <NumberInput
+                            label="Minutes"
+                            integer
+                            value={c.minutes}
+                            onChange={(n) => setComponent(i, { minutes: n })}
+                          />
+                        )}
+                        {c.kind === 'recovery' && (
+                          <NumberInput
+                            label="Optional minutes"
+                            integer
+                            value={c.optionalMinutes}
+                            onChange={(n) => setComponent(i, { optionalMinutes: n })}
+                          />
+                        )}
+                        {c.kind === 'plyometrics' && (
+                          <NumberInput
+                            label="Events"
+                            integer
+                            value={c.events}
+                            onChange={(n) => setComponent(i, { events: n })}
                           />
                         )}
                       </>

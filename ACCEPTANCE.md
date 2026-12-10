@@ -42,3 +42,12 @@ Disposition: **accepted by the founder on 10 Dec 2026.** Deployed by the founder
 
 Founder check: the Netlify build on a phone. Not yet verified: Safari and Edge on desktop, screen readers,
 field performance (LCP/INP/CLS). Evidence logs and screenshots are in the evidence package delivered with this release.
+
+## Release 008 — Planning & Programming (accepted)
+
+Accepted by the founder on 10 Dec 2026 after review of the live Netlify site (main 9086d8a).
+
+- Slices: 008.1 engine, 008.2 Workout Builder, 008.3 Practice Builder and Weekly Planner, 008.4 Dashboard, Season Planner, Phase & Block Builder, 008.4.1 Programming Calendar (18 approved tests), 008.5 Athlete & Group Programming, Program Templates, Program Library.
+- Founder rulings recorded in the 008 plan doc: dark teal / light green themes; browser-only fictional records until release 012 with review-only authorization; 2027 season fixture (summer base May 31–Aug 1, season Aug 2–Nov 7); 06.14 tests approved; coach-entered strength/plyometric/recovery amounts; adjustments by the head coach or assistants for their own groups.
+- Evidence at acceptance: gates pass; unit 81/81; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
+- Held: 06.08, 06.12 (release 011 data); 06.09–06.11 (approved exercise content).

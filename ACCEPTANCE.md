@@ -1,9 +1,42 @@
-# EEF-007R acceptance report
-- 01: shared token and responsive styling refinements implemented; typography uses baseline system font, not verified Geist.
-- 02: existing synthetic assets registered; team crop removes embedded nav; 47 portraits pending.
-- 03: canonical seven destinations, mobile five-button navigation, persistent directory filters; later workspaces are labeled planned.
-- 04: dashboard hero practice action, compact surfaces, group monitoring, actual/target mileage comparison replacing fabricated history; review queue remains demo threshold.
-- 05: card/roster views, search, filters, selected profile and return; missing portraits pending.
-- 06: four colored hero gauges, seven tabs (three planned), retained charts/evidence, missing radar data withheld instead of zero.
-- 07: source syntax and deterministic fixture tests passed using globally installed TypeScript; npm ci --offline failed ENOTCACHED zrender 6.1.0. Full typecheck/build/browser tests not run. Exact visual reference mapping and visual acceptance pending. Inspected reference images a_wide_dark_futuristic_sports_analytics_dashboar.png and a_highly_detailed_modern_dark_themed_empower_co.png; visual fidelity not certified. No production modifications.
-Disposition: engineering candidate, partial work package completion; acceptance withheld.
+# EEF-007R acceptance record — release candidate 007R-rc1
+
+Audit and plan: EEF-CTP-001 (approved 9 Dec 2026). Phase 4 visual fidelity approved 10 Dec 2026.
+Disposition: **release candidate, awaiting founder acceptance.** No deployment performed.
+
+## Founder rulings applied
+
+| Date | Ruling |
+| --- | --- |
+| 9 Dec 2026 | Phases 1–3 approved |
+| 9 Dec 2026 | Visual target: dark teal family VR-001–005, in both dark and light modes |
+| 9 Dec 2026 | Remove Tailwind (B-07) |
+| 9 Dec 2026 | B-09 light accent fixed to pass WCAG AA; B-15 CTP-006 calculations included in 007R |
+| 9 Dec 2026 | Coach Home follows VR-005; profile radar keeps the six recorded measures |
+| 10 Dec 2026 | Phase 4 approved: Coach Home, Profile, Directory styling, listed omissions and deferrals |
+
+## Work packages
+
+| Package | Result |
+| --- | --- |
+| 007R.01 Tokens and typography | Single token stylesheet; light accent #07746F. System fonts (licensed face deferred). |
+| 007R.02 Assets | Existing synthetic assets only; 47 portraits pending. |
+| 007R.03 Navigation | Seven destinations with routes, `aria-current`, mobile Home/Athletes/Live/Plan/More with one More sheet. |
+| 007R.04 Coach Home | Rebuilt to VR-005 with honest data only; readiness shown as not established. |
+| 007R.05 Directory | Cards and roster, URL-held search/group/view, review-queue filter, group-consistent names. |
+| 007R.06 Profile | Rebuilt to VR-003; six recorded radar measures; PR callout; race results. |
+| 007R.07 Data and tests | Typed domain, frozen fixtures, repository interface, CTP-006 module, 19 unit tests, browser acceptance. |
+
+## Evidence at 007R-rc1
+
+| Gate | Result |
+| --- | --- |
+| `npm ci`, typecheck, `tests/source-check.cjs`, build, `npm audit --omit=dev` | All exit 0; 0 vulnerabilities |
+| Unit tests (`node --test`) | 19 pass, 0 fail |
+| ESLint, Prettier | Clean |
+| Browser acceptance (59 checks) | 59 pass |
+| axe-core WCAG 2.2 AA, 12 views (Home, Directory, Profile × 390/1440 × light/dark) | 0 violations |
+| Horizontal overflow and 44 px touch targets at 320 px | Pass |
+| Network | No runtime requests leave the site; build telemetry disabled on Netlify |
+
+Not yet verified: real iOS/Android devices, Safari, Edge, screen readers, field performance
+(LCP/INP/CLS). Evidence logs and screenshots are in the evidence package delivered with this release.

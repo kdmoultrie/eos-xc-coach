@@ -1,5 +1,9 @@
+# Static export: Netlify runs the build and publishes out/. No functions, no server, no secrets.
 [build]
   command = "npm run build"
   publish = "out"
+
 [build.environment]
   NODE_VERSION = "22"
+  # Builds make no outbound telemetry calls.
+  NEXT_TELEMETRY_DISABLED = "1"

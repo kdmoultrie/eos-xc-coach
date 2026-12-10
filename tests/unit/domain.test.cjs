@@ -9,11 +9,18 @@ const nav = require('../../lib/navigation.ts');
 const baseline = require('./baseline-athletes.json');
 
 // B-19 renamed the 45 generated records so first names follow their group; every value is unchanged.
-const withoutGeneratedNames = (rows) => rows.map((a) => (a.id.startsWith('demo-') ? { ...a, name: undefined } : a));
+const withoutGeneratedNames = (rows) =>
+  rows.map((a) => (a.id.startsWith('demo-') ? { ...a, name: undefined } : a));
 
 test('fixture values are identical to the EEF-007R candidate (generated names excepted, B-19)', () => {
-  assert.deepEqual(withoutGeneratedNames(JSON.parse(JSON.stringify(athletes))), withoutGeneratedNames(baseline));
-  assert.deepEqual(athletes.slice(0, 3).map((a) => a.name), ['Avery Carter', 'Jordan Mitchell', 'Sydney Reed']);
+  assert.deepEqual(
+    withoutGeneratedNames(JSON.parse(JSON.stringify(athletes))),
+    withoutGeneratedNames(baseline),
+  );
+  assert.deepEqual(
+    athletes.slice(0, 3).map((a) => a.name),
+    ['Avery Carter', 'Jordan Mitchell', 'Sydney Reed'],
+  );
 });
 
 test('generated names are unique and match the group', () => {
@@ -47,8 +54,17 @@ test('Avery profile figures match the README acceptance values', () => {
   const avery = repository.get('avery');
   assert.equal(m.clock(m.bestTime(avery)), '19:24');
   assert.equal(m.improvement(avery), 42);
-  assert.deepEqual(m.metricRows(avery).slice(0, 4).map((r) => m.percent(r.ratio)), [96, 91, 94, 96]);
-  assert.deepEqual(m.metricRows(avery).map((r) => r.label), ['Completion', 'Pace execution', 'Attendance', 'Mileage', 'Strength', 'Recovery']);
+  assert.deepEqual(
+    m
+      .metricRows(avery)
+      .slice(0, 4)
+      .map((r) => m.percent(r.ratio)),
+    [96, 91, 94, 96],
+  );
+  assert.deepEqual(
+    m.metricRows(avery).map((r) => r.label),
+    ['Completion', 'Pace execution', 'Attendance', 'Mileage', 'Strength', 'Recovery'],
+  );
 });
 
 test('no races means no best time and no improvement (not zero)', () => {
@@ -75,14 +91,29 @@ test('review filter: unavailable completion is not flagged; formatPercent never 
 
 test('repository: 48 athletes, 8 sorted groups, lookup by id', () => {
   assert.equal(repository.list().length, 48);
-  assert.deepEqual(repository.groups(), ['Boys G1', 'Boys G2', 'Boys G3', 'Boys G4', 'Girls G1', 'Girls G2', 'Girls G3', 'Girls G4']);
+  assert.deepEqual(repository.groups(), [
+    'Boys G1',
+    'Boys G2',
+    'Boys G3',
+    'Boys G4',
+    'Girls G1',
+    'Girls G2',
+    'Girls G3',
+    'Girls G4',
+  ]);
   assert.equal(repository.get('jordan').name, 'Jordan Mitchell');
   assert.equal(repository.get('nobody'), undefined);
 });
 
 test('navigation: seven canonical destinations and the mobile set', () => {
-  assert.deepEqual(nav.DESTINATIONS.map((d) => d.label), ['Home', 'Practice', 'Athletes', 'Planning', 'Intelligence', 'Competition', 'Operations']);
-  assert.deepEqual(nav.MOBILE_PRIMARY.map((d) => d.label), ['Home', 'Athletes', 'Live', 'Plan']);
+  assert.deepEqual(
+    nav.DESTINATIONS.map((d) => d.label),
+    ['Home', 'Practice', 'Athletes', 'Planning', 'Intelligence', 'Competition', 'Operations'],
+  );
+  assert.deepEqual(
+    nav.MOBILE_PRIMARY.map((d) => d.label),
+    ['Home', 'Athletes', 'Live', 'Plan'],
+  );
   assert.equal(nav.destinationFor('/athletes/avery/').id, 'athletes');
   assert.equal(nav.destinationFor('/').id, 'home');
 });

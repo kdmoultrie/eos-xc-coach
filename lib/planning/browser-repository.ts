@@ -1,21 +1,33 @@
 // EEF-008.2 browser store for fictional planning records (ruling 10 Dec 2026: browser-only until
 // release 012). Each browser keeps its own copy; nothing syncs between devices. Uses IndexedDB
 // directly (no dependency). Shares the save rules of every PlanningRepository (checkSave).
-import type { PrescriptionVersion } from './lifecycle';
-import { checkSave, type PlanningRepository } from './repository';
+// 008.3: database version 2 stores every record kind; 008.2 workout rows are carried over.
+import type { PlanVersion, RecordKind } from './lifecycle';
+import { checkSave, newestOf, publishedFor, type PlanningRepository } from './repository';
 
 const DB_NAME = 'eos-xc-planning';
-const STORE = 'versions';
-const DB_VERSION = 1;
+const STORE = 'records';
+const OLD_STORE = 'versions';
+const DB_VERSION = 2;
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        const s = db.createObjectStore(STORE, { keyPath: ['prescriptionId', 'version'] });
-        s.createIndex('prescriptionId', 'prescriptionId');
+      const tx = req.transaction!;
+      const s = db.createObjectStore(STORE, { keyPath: ['recordId', 'version'] });
+      s.createIndex('recordId', 'recordId');
+      if (db.objectStoreNames.contains(OLD_STORE)) {
+        // 008.2 rows: { prescriptionId, workout, ... } → { kind: 'workout', recordId, content, ... }
+        const old = tx.objectStore(OLD_STORE);
+        old.getAll().onsuccess = (e) => {
+          for (const row of (e.target as IDBRequest<Record<string, unknown>[]>).result) {
+            const { prescriptionId, workout, ...rest } = row;
+            s.put({ ...rest, kind: 'workout', recordId: prescriptionId, content: workout });
+          }
+          db.deleteObjectStore(OLD_STORE);
+        };
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -37,32 +49,25 @@ export class BrowserPlanningRepository implements PlanningRepository {
     return this.db;
   }
 
-  private async all(): Promise<PrescriptionVersion[]> {
+  private async all(): Promise<PlanVersion[]> {
     const db = await this.conn();
-    return done(db.transaction(STORE).objectStore(STORE).getAll() as IDBRequest<PrescriptionVersion[]>);
+    return done(db.transaction(STORE).objectStore(STORE).getAll() as IDBRequest<PlanVersion[]>);
   }
 
-  async versions(id: string) {
+  async versions<K extends RecordKind>(id: string) {
     const db = await this.conn();
     const rows = await done(
-      db.transaction(STORE).objectStore(STORE).index('prescriptionId').getAll(id) as IDBRequest<
-        PrescriptionVersion[]
-      >,
+      db.transaction(STORE).objectStore(STORE).index('recordId').getAll(id) as IDBRequest<PlanVersion<K>[]>,
     );
     return rows.sort((a, b) => a.version - b.version);
   }
 
-  async latest() {
-    const byId = new Map<string, PrescriptionVersion>();
-    for (const v of await this.all()) {
-      const cur = byId.get(v.prescriptionId);
-      if (!cur || v.version > cur.version) byId.set(v.prescriptionId, v);
-    }
-    return [...byId.values()];
+  async latest<K extends RecordKind>(kind?: K) {
+    return newestOf(await this.all()).filter((v) => !kind || v.kind === kind) as PlanVersion<K>[];
   }
 
-  async publishedOn(date: string) {
-    return (await this.all()).filter((v) => v.state === 'published' && v.scheduledFor === date);
+  async publishedOn<K extends RecordKind>(date: string, kind?: K) {
+    return publishedFor(await this.all(), date, kind) as PlanVersion<K>[];
   }
 
   async nextVersion(id: string) {
@@ -70,12 +75,11 @@ export class BrowserPlanningRepository implements PlanningRepository {
     return list.length ? Math.max(...list.map((v) => v.version)) + 1 : 1;
   }
 
-  async save(v: PrescriptionVersion) {
+  async save(v: PlanVersion) {
     const db = await this.conn();
     const tx = db.transaction(STORE, 'readwrite');
     const store = tx.objectStore(STORE);
-    const existing = (await done(store.get([v.prescriptionId, v.version]))) as
-      PrescriptionVersion | undefined;
+    const existing = (await done(store.get([v.recordId, v.version]))) as PlanVersion | undefined;
     checkSave(existing, v);
     await done(store.put(v));
   }

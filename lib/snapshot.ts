@@ -16,15 +16,7 @@ export const SCHEDULE: readonly ScheduleItem[] = [
   { date: '2027-08-28', title: 'Season opener', kind: 'competition' },
 ];
 
-export const TODAYS_PRACTICE = {
-  title: 'Threshold development',
-  items: [
-    { kind: 'warmup', text: 'Warm up ½ mile + mobility' },
-    { kind: 'main', text: 'Group-specific threshold session' },
-    { kind: 'strength', text: 'Strength A · 30 min' },
-    { kind: 'recovery', text: 'Post-quality restoration · 12 min' },
-  ],
-} as const;
+// Today's practice now comes from the planning store (the practice published for SNAPSHOT_DATE).
 
 const parse = (d: string) => new Date(`${d}T12:00:00Z`);
 

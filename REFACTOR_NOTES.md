@@ -122,3 +122,13 @@ starts without the missing Package 06 register and training content (those works
 - `lib/planning/browser-repository.ts`: IndexedDB store of fictional records (ruling 10 Dec 2026, until release 012), same immutability checks as the memory store.
 - Light theme follows the Package 06 mockups: accent #1A7340 (supersedes B-09 teal #07746F). Dark theme unchanged (15/15 dark screenshots identical to rc1).
 - Evidence: gates all pass; unit 43/43; 007R acceptance 59/59 (N2 Planning replaced by N3 center check); planning acceptance 35/35; axe 0 violations.
+
+## 008.3 — Practice Builder (06.05, VR-076) and Weekly Planner (06.04, VR-080)
+
+- Lifecycle and store generalized: one `PlanVersion<kind>` for workouts, practices and weeks (`recordId`, `content`, `kind`); same states, locking and review-only policy. IndexedDB moves to version 2 (`records` store); 008.2 workout rows are migrated, and missing samples are added without touching coach records.
+- `lib/planning/practice.ts`: chronological components; the primary component keeps a frozen copy of an authorized workout (later workout revisions never change a practice); per-group paces and totals; structure distance; rules.
+- `lib/planning/week.ts`: Monday-start week for all 8 groups: day focus, intensity, strength, linked practice, miles per group; summary (total, quality, strength, long run and share, running days); rules, including reconciling day miles with the linked practice.
+- Screens: `/planning/practice-builder/`, `/planning/weekly-planner/`, shared record helpers (`components/planning/records.tsx`), workspace tabs. Workout Builder now uses the shared helpers (behavior unchanged; its 35 checks pass).
+- Coach Home's Today's practice and the Practice destination read the practice published for the snapshot date. Drafts never show. `TODAYS_PRACTICE` fixture removed. Home differs from 008.2 only in the warm-up wording that now comes from the record (≤0.07% pixels).
+- Not built (no approved rule or content): training stimulus distribution (VR-076/VR-080 donuts), phase strip (needs 008.4 season data), practice templates (008.5), athlete view preview.
+- Evidence: gates pass; unit 56/56; 007R acceptance 59/59; Workout Builder 35/35; Practice & Week 65/65 (incl. axe AA at 390/1440 light/dark and a locked week).

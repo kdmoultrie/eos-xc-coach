@@ -1,14 +1,12 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { WorkoutBuilder } from '../../../components/planning/workout-builder';
+import { PlanningTabs } from '../../../components/planning/tabs';
 import { PageIntro } from '../../../components/shell';
 
-export default function WorkoutBuilderPage() {
+export default function Page() {
   return (
     <>
-      <Link className="back-link" href="/planning/">
-        ← Planning & Programming
-      </Link>
+      <PlanningTabs current="06.06" />
       <PageIntro title="06.06 Workout Builder" />
       <Suspense fallback={<p>Loading planning records…</p>}>
         <WorkoutBuilder />

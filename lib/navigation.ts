@@ -1,5 +1,6 @@
 // Canonical coach navigation (UX-001): seven destinations, mobile Home/Athletes/Live/Plan/More.
-// Workspace names under later-release destinations are labeled Planned; none are implemented here.
+// Workspace names under later-release destinations are labeled Planned. From 008.3 Practice shows
+// Today's Practice (the published practice); its other workspaces stay Planned.
 
 export type DestinationId =
   'home' | 'practice' | 'athletes' | 'planning' | 'intelligence' | 'competition' | 'operations';
@@ -30,7 +31,7 @@ export const MOBILE_PRIMARY: readonly { id: DestinationId; label: string }[] = [
 export type PlannedDestinationId = Exclude<DestinationId, 'home' | 'athletes' | 'planning'>;
 
 export const PLANNED_WORKSPACES: Readonly<Record<PlannedDestinationId, readonly string[]>> = {
-  practice: ["Today's Practice", 'Live Practice', 'Group Workout Entry', 'Adjustments', 'Practice Summary'],
+  practice: ['Live Practice', 'Group Workout Entry', 'Adjustments', 'Practice Summary'],
   intelligence: ['Training Response', 'Adaptation Review', 'Evidence Validation', 'Coaching Decision Center'],
   competition: ['Competition Calendar', 'Race Intelligence', 'Race Strategy'],
   operations: [

@@ -14,8 +14,20 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
   { code: '06.01', name: 'Planning & Programming Dashboard', status: 'planned', note: 'Slice 008.4' },
   { code: '06.02', name: 'Season Planner', status: 'planned', note: 'Slice 008.4' },
   { code: '06.03', name: 'Phase & Block Builder', status: 'planned', note: 'Slice 008.4' },
-  { code: '06.04', name: 'Weekly Planner', status: 'planned', note: 'Slice 008.3' },
-  { code: '06.05', name: 'Practice Builder', status: 'planned', note: 'Slice 008.3' },
+  {
+    code: '06.04',
+    name: 'Weekly Planner',
+    href: '/planning/weekly-planner/',
+    status: 'available',
+    note: 'Week by group',
+  },
+  {
+    code: '06.05',
+    name: 'Practice Builder',
+    href: '/planning/practice-builder/',
+    status: 'available',
+    note: 'Daily practice',
+  },
   {
     code: '06.06',
     name: 'Workout Builder',

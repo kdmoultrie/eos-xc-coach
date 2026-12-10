@@ -9,11 +9,14 @@ export function ClockInput({
   value,
   onChange,
   hint,
+  hideLabel = false,
 }: {
   label: string;
   value: number | undefined;
   onChange: (s: number | undefined) => void;
   hint?: string;
+  /** Keeps the label for screen readers only (table cells with a column heading). */
+  hideLabel?: boolean;
 }) {
   const id = useId();
   const [text, setText] = useState(formatClock(value));
@@ -24,7 +27,7 @@ export function ClockInput({
   const bad = text.trim() !== '' && parseClock(text) === undefined;
   return (
     <label className="field" htmlFor={id}>
-      <span>{label}</span>
+      <span className={hideLabel ? 'visually-hidden' : undefined}>{label}</span>
       <input
         id={id}
         inputMode="numeric"
@@ -51,6 +54,7 @@ export function NumberInput({
   unit,
   step = 'any',
   integer = false,
+  hideLabel = false,
 }: {
   label: string;
   value: number | undefined;
@@ -58,6 +62,7 @@ export function NumberInput({
   unit?: string;
   step?: string;
   integer?: boolean;
+  hideLabel?: boolean;
 }) {
   const id = useId();
   const [text, setText] = useState(value === undefined ? '' : String(value));
@@ -68,7 +73,7 @@ export function NumberInput({
   const bad = text.trim() !== '' && (n === undefined || (integer && !Number.isInteger(n)));
   return (
     <label className="field" htmlFor={id}>
-      <span>
+      <span className={hideLabel ? 'visually-hidden' : undefined}>
         {label}
         {unit && <small> ({unit})</small>}
       </span>

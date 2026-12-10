@@ -10,7 +10,6 @@ import {
   ClipboardList,
   Dumbbell,
   Flag,
-  Footprints,
   Gauge,
   HeartPulse,
   ListChecks,
@@ -28,7 +27,6 @@ import {
   SCHEDULE,
   SNAPSHOT_DATE,
   SNAPSHOT_SEASON,
-  TODAYS_PRACTICE,
   dayLabel,
   daysUntil,
   longDate,
@@ -36,6 +34,7 @@ import {
   nextCompetition,
 } from '../lib/snapshot';
 import { Chart } from './chart';
+import { TodaysPracticeCard } from './planning/published';
 import { Bar, HalfGauge, Panel, Ring } from './design';
 import { useChartColors } from './theme';
 
@@ -45,8 +44,6 @@ const EXECUTION: readonly { key: MetricKey; label: string; Icon: typeof Timer }[
   { key: 'recovery', label: 'Recovery', Icon: HeartPulse },
   { key: 'miles', label: 'Mileage', Icon: Route },
 ];
-
-const PRACTICE_ICONS = { warmup: Footprints, main: Timer, strength: Dumbbell, recovery: HeartPulse } as const;
 
 const QUICK_ACTIONS = [
   { href: '/practice/', label: 'Today’s practice', Icon: ClipboardList, planned: false },
@@ -321,27 +318,7 @@ export function CoachHome() {
           </table>
         </Panel>
 
-        <Panel
-          title="Today’s practice"
-          icon={<ClipboardList size={18} />}
-          action={<small>{longDate(SNAPSHOT_DATE)} · Demo</small>}
-        >
-          <h4 className="practice-title">{TODAYS_PRACTICE.title}</h4>
-          <ul className="practice-list">
-            {TODAYS_PRACTICE.items.map(({ kind, text }) => {
-              const Icon = PRACTICE_ICONS[kind];
-              return (
-                <li key={text} className={kind === 'main' ? 'current' : undefined}>
-                  <Icon size={16} aria-hidden="true" />
-                  {text}
-                </li>
-              );
-            })}
-          </ul>
-          <Link className="text-action" href="/practice/">
-            Open practice <ChevronRight size={14} />
-          </Link>
-        </Panel>
+        <TodaysPracticeCard date={SNAPSHOT_DATE} />
 
         <Panel
           title="Upcoming schedule"

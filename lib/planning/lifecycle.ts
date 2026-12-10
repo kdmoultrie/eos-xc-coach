@@ -1,9 +1,19 @@
-// EEF-008.1 prescription versions and lifecycle (UX-001, UX-005, CTP-006).
+// EEF-008.1 planning record versions and lifecycle (UX-001, UX-005, CTP-006). Generalized in 008.3 so
+// workouts, practices and weekly plans share one set of rules.
 // Draft → validated → in review → authorized → scheduled → published. Saving a draft is not
 // publication. Authorized and later versions are immutable; editing one creates a new draft version.
 // Authorization here is REVIEW-ONLY: the app is a static site, so roles cannot be enforced on a
 // server (CTP-006). Real authorization arrives with the authenticated store in release 012.
+import { validatePractice, type Practice } from './practice';
+import { validateWeek, type WeekPlan } from './week';
 import { hasErrors, validateWorkout, type Issue, type Workout } from './workout';
+
+export type RecordKind = 'workout' | 'practice' | 'week';
+export interface ContentOf {
+  workout: Workout;
+  practice: Practice;
+  week: WeekPlan;
+}
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
 
@@ -32,15 +42,27 @@ export interface HistoryEntry {
   readonly note?: string;
 }
 
-export interface PrescriptionVersion {
-  readonly prescriptionId: string;
+export interface PlanVersion<K extends RecordKind = RecordKind> {
+  readonly kind: K;
+  readonly recordId: string;
   readonly version: number;
   /** The version this one was revised from, if any. */
   readonly basedOn: number | null;
-  readonly workout: Workout;
+  readonly content: ContentOf[K];
   readonly state: VersionState;
   readonly scheduledFor: string | null;
   readonly history: readonly HistoryEntry[];
+}
+
+export type WorkoutVersion = PlanVersion<'workout'>;
+export type PracticeVersion = PlanVersion<'practice'>;
+export type WeekVersion = PlanVersion<'week'>;
+
+/** Default rules per kind. Weeks are checked again with their linked practices by the screen. */
+export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): Issue[] {
+  if (kind === 'practice') return validatePractice(content as Practice);
+  if (kind === 'week') return validateWeek(content as WeekPlan);
+  return validateWorkout(content as Workout);
 }
 
 export type Action =
@@ -94,7 +116,7 @@ function entry(
 }
 
 function guard(
-  v: PrescriptionVersion,
+  v: PlanVersion,
   action: Action,
   actor: Actor,
   policy: AuthorizationPolicy,
@@ -106,18 +128,28 @@ function guard(
     throw new LifecycleError('role.denied', `${actor.name} (${actor.role}) may not ${action}.`);
 }
 
-/** Creates version 1 of a prescription as a draft. Drafts are never visible to athletes. */
-export function createDraft(
-  prescriptionId: string,
-  workout: Workout,
+/** Creates version 1 of a record as a draft. Drafts are never visible to athletes. */
+export function createDraft(recordId: string, workout: Workout, actor: Actor, at: string): WorkoutVersion;
+export function createDraft<K extends RecordKind>(
+  recordId: string,
+  content: ContentOf[K],
   actor: Actor,
   at: string,
-): PrescriptionVersion {
+  kind: K,
+): PlanVersion<K>;
+export function createDraft(
+  recordId: string,
+  content: ContentOf[RecordKind],
+  actor: Actor,
+  at: string,
+  kind: RecordKind = 'workout',
+): PlanVersion {
   return deepFreeze({
-    prescriptionId,
+    kind,
+    recordId,
     version: 1,
     basedOn: null,
-    workout: clone(workout),
+    content: clone(content),
     state: 'draft',
     scheduledFor: null,
     history: [entry('create', null, 'draft', actor, at)],
@@ -125,27 +157,35 @@ export function createDraft(
 }
 
 /** Edits are allowed only on drafts. Anything later must be revised into a new version. */
-export function editDraft(
-  v: PrescriptionVersion,
-  workout: Workout,
+export function editDraft<K extends RecordKind>(
+  v: PlanVersion<K>,
+  content: ContentOf[K],
   actor: Actor,
   at: string,
   policy = REVIEW_ONLY_POLICY,
-) {
+): PlanVersion<K> {
   guard(v, 'edit', actor, policy, ['draft']);
   return deepFreeze({
     ...v,
-    workout: clone(workout),
+    content: clone(content),
     history: [...v.history, entry('edit', 'draft', 'draft', actor, at)],
   });
 }
 
-/** Runs the workout rules. Errors keep the version a draft and are returned with the failure. */
-export function validate(v: PrescriptionVersion, actor: Actor, at: string, policy = REVIEW_ONLY_POLICY) {
+/**
+ * Runs the record's rules (or the issues the caller already computed with more context, such as a
+ * week's linked practices). Errors keep the version a draft and are returned with the failure.
+ */
+export function validate<K extends RecordKind>(
+  v: PlanVersion<K>,
+  actor: Actor,
+  at: string,
+  policy = REVIEW_ONLY_POLICY,
+  issues: readonly Issue[] = rulesFor(v.kind, v.content),
+): PlanVersion<K> {
   guard(v, 'validate', actor, policy, ['draft']);
-  const issues = validateWorkout(v.workout);
   if (hasErrors(issues))
-    throw new LifecycleError('validation.failed', 'The workout breaks one or more rules.', issues);
+    throw new LifecycleError('validation.failed', `The ${v.kind} breaks one or more rules.`, issues);
   return deepFreeze({
     ...v,
     state: 'validated' as const,
@@ -153,8 +193,8 @@ export function validate(v: PrescriptionVersion, actor: Actor, at: string, polic
   });
 }
 
-export function submitForReview(
-  v: PrescriptionVersion,
+export function submitForReview<K extends RecordKind>(
+  v: PlanVersion<K>,
   actor: Actor,
   at: string,
   policy = REVIEW_ONLY_POLICY,
@@ -168,8 +208,8 @@ export function submitForReview(
 }
 
 /** A reviewer can send a version back to draft with a note. */
-export function returnToDraft(
-  v: PrescriptionVersion,
+export function returnToDraft<K extends RecordKind>(
+  v: PlanVersion<K>,
   actor: Actor,
   at: string,
   note: string,
@@ -183,7 +223,12 @@ export function returnToDraft(
   });
 }
 
-export function authorize(v: PrescriptionVersion, actor: Actor, at: string, policy = REVIEW_ONLY_POLICY) {
+export function authorize<K extends RecordKind>(
+  v: PlanVersion<K>,
+  actor: Actor,
+  at: string,
+  policy = REVIEW_ONLY_POLICY,
+) {
   guard(v, 'authorize', actor, policy, ['inReview']);
   return deepFreeze({
     ...v,
@@ -192,8 +237,8 @@ export function authorize(v: PrescriptionVersion, actor: Actor, at: string, poli
   });
 }
 
-export function schedule(
-  v: PrescriptionVersion,
+export function schedule<K extends RecordKind>(
+  v: PlanVersion<K>,
   date: string,
   actor: Actor,
   at: string,
@@ -210,7 +255,12 @@ export function schedule(
   });
 }
 
-export function publish(v: PrescriptionVersion, actor: Actor, at: string, policy = REVIEW_ONLY_POLICY) {
+export function publish<K extends RecordKind>(
+  v: PlanVersion<K>,
+  actor: Actor,
+  at: string,
+  policy = REVIEW_ONLY_POLICY,
+) {
   guard(v, 'publish', actor, policy, ['scheduled']);
   return deepFreeze({
     ...v,
@@ -223,21 +273,22 @@ export function publish(v: PrescriptionVersion, actor: Actor, at: string, policy
  * Starts a new draft from any version past draft. The source version is left exactly as it was;
  * the new draft carries the next version number and records what it was based on.
  */
-export function revise(
-  v: PrescriptionVersion,
+export function revise<K extends RecordKind>(
+  v: PlanVersion<K>,
   nextVersion: number,
   actor: Actor,
   at: string,
   policy = REVIEW_ONLY_POLICY,
-) {
+): PlanVersion<K> {
   guard(v, 'revise', actor, policy, ['validated', 'inReview', 'authorized', 'scheduled', 'published']);
   if (nextVersion <= v.version)
     throw new LifecycleError('version.order', 'A revision needs a higher version number.');
   return deepFreeze({
-    prescriptionId: v.prescriptionId,
+    kind: v.kind,
+    recordId: v.recordId,
     version: nextVersion,
     basedOn: v.version,
-    workout: clone(v.workout),
+    content: clone(v.content),
     state: 'draft' as const,
     scheduledFor: null,
     history: [entry('revise', null, 'draft', actor, at, `from v${v.version}`)],
@@ -245,4 +296,4 @@ export function revise(
 }
 
 /** Athletes and Coach Home see only published versions. */
-export const isVisibleToAthletes = (v: PrescriptionVersion) => v.state === 'published';
+export const isVisibleToAthletes = (v: PlanVersion) => v.state === 'published';

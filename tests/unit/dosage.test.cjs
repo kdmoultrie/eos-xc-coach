@@ -5,7 +5,12 @@ const assert = require('node:assert/strict');
 const d = require('../../lib/domain/dosage.ts');
 const { clock, percent } = require('../../lib/domain/metrics.ts');
 
-const fiveByK = (seconds) => ({ reps: 5, repMeters: 1000, repSeconds: 255, recovery: { kind: 'time', seconds } });
+const fiveByK = (seconds) => ({
+  reps: 5,
+  repMeters: 1000,
+  repSeconds: 255,
+  recovery: { kind: 'time', seconds },
+});
 
 test('5×1000 at 255 s with 90 s between reps: 5000 m, 1275 s work, 360 s recovery, 27:15, no final rest', () => {
   const r = d.dosage(fiveByK(90));
@@ -24,12 +29,22 @@ test('recovery variants: 60 s → 25:15, 120 s → 29:15, 180 s → 33:15', () =
 });
 
 test('unknown distance-recovery duration stays unknown, never 0', () => {
-  const r = d.dosage({ reps: 5, repMeters: 1000, repSeconds: 255, recovery: { kind: 'distance', meters: 200 } });
+  const r = d.dosage({
+    reps: 5,
+    repMeters: 1000,
+    repSeconds: 255,
+    recovery: { kind: 'distance', meters: 200 },
+  });
   assert.equal(r.recoveryMeters, 800);
   assert.equal(r.recoverySeconds, null);
   assert.equal(r.totalSeconds, null);
   assert.equal(r.workSeconds, 1275); // known parts are still known
-  const timed = d.dosage({ reps: 5, repMeters: 1000, repSeconds: 255, recovery: { kind: 'distance', meters: 200, seconds: 75 } });
+  const timed = d.dosage({
+    reps: 5,
+    repMeters: 1000,
+    repSeconds: 255,
+    recovery: { kind: 'distance', meters: 200, seconds: 75 },
+  });
   assert.equal(timed.recoverySeconds, 300);
 });
 

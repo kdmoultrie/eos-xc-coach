@@ -14,6 +14,7 @@ import {
 import type { TrainingGroup } from '../domain/types';
 import { TRAINING_GROUPS, type GroupPrescription, type Practice } from './practice';
 import type { PlanningRepository } from './repository';
+import type { Block, Emphasis, SeasonPlan } from './season';
 import type { WeekPlan } from './week';
 import type { Workout } from './workout';
 
@@ -90,7 +91,119 @@ export const SAMPLE_IDS = {
   thresholdPractice: 'px-2027-07-13',
   progressionPractice: 'px-2027-07-15',
   week: 'wk-2027-07-12',
+  season: 'ss-2027',
+  foundationBlock: 'bk-2027-p1-b01',
+  developmentBlock: 'bk-2027-p1-b02',
 } as const;
+
+const e = (row: string) => row.split('') as Emphasis[];
+
+// Founder ruling 10 Dec 2026: the 2026 season pattern on whole 2027 weeks.
+const season2027: SeasonPlan = {
+  title: '2027 XC season',
+  start: '2027-05-31',
+  end: '2027-11-07',
+  phases: [
+    {
+      id: 'summer-base',
+      name: 'Summer base',
+      start: '2027-05-31',
+      end: '2027-08-01',
+      primary: 'Aerobic capacity',
+      secondary: 'Threshold development',
+      maintenance: 'Speed and movement quality',
+      methods: 'Progressive aerobic volume and controlled quality sessions',
+      emphasis: e('PS--MPSM'),
+    },
+    {
+      id: 'pre-competition',
+      name: 'Pre-competition',
+      start: '2027-08-02',
+      end: '2027-08-29',
+      primary: 'Threshold and aerobic power',
+      secondary: 'Race-specific preparation',
+      maintenance: 'Aerobic capacity',
+      methods: 'Threshold and CV sessions, long runs, first race exposure',
+      emphasis: e('PPSSMSPM'),
+    },
+    {
+      id: 'competition',
+      name: 'Competition',
+      start: '2027-08-30',
+      end: '2027-10-24',
+      primary: 'Race-specific development',
+      secondary: 'Threshold',
+      maintenance: 'Aerobic capacity',
+      methods: 'Race-pace work, races as training, recovery between meets',
+      emphasis: e('SSPPSMSS'),
+    },
+    {
+      id: 'championship',
+      name: 'Championship',
+      start: '2027-10-25',
+      end: '2027-11-07',
+      primary: 'Race sharpening',
+      secondary: 'Freshness and recovery',
+      maintenance: 'Aerobic capacity',
+      methods: 'Reduced volume, short race-pace sessions, full recovery',
+      emphasis: e('MMSPSMMP'),
+    },
+  ],
+  competitions: [
+    { id: 'c1', name: 'Season opener', date: '2027-08-28', priority: 'C' },
+    { id: 'c2', name: 'Early invitational', date: null, priority: 'C' },
+    { id: 'c3', name: 'Conference championship', date: null, priority: 'B' },
+    { id: 'c4', name: 'Sectionals', date: '2027-10-30', priority: 'A' },
+    { id: 'c5', name: 'State championship', date: '2027-11-06', priority: 'A' },
+  ],
+  objectives: [
+    'Build a durable aerobic foundation (summer base)',
+    'Develop threshold and aerobic power before racing (pre-competition)',
+    'Gain race experience and refine execution (competition)',
+    'Perform at the championship meets (championship)',
+  ],
+};
+
+const foundation: Block = {
+  seasonId: 'ss-2027',
+  phaseId: 'summer-base',
+  name: 'Foundation',
+  objective: 'Establish consistent aerobic running and training routines.',
+  start: '2027-05-31',
+  end: '2027-06-27',
+  primary: 'Aerobic capacity',
+  secondary: 'Running economy',
+  maintenance: 'Speed and movement quality',
+  methods: 'Easy aerobic mileage, strides, general strength',
+  weeklyFocus: [
+    'Return to consistent running',
+    'Build easy volume',
+    'Add strides and general strength',
+    'Absorb and review',
+  ],
+  stimulus: [e('PPPP'), e('--SS'), e('----'), e('----'), e('MMMM'), e('PPPP'), e('SSSS'), e('MMMP')],
+};
+
+const development: Block = {
+  seasonId: 'ss-2027',
+  phaseId: 'summer-base',
+  name: 'Development',
+  objective: 'Develop aerobic capacity and threshold.',
+  start: '2027-06-28',
+  end: '2027-08-01',
+  primary: 'Aerobic capacity',
+  secondary: 'Threshold development',
+  maintenance: 'Speed reserve and running economy',
+  methods: 'Aerobic mileage, controlled threshold, strides and long runs',
+  weeklyFocus: [
+    'Establish consistency and workload tolerance',
+    'Progress aerobic capacity and controlled quality',
+    'Progress aerobic capacity and controlled quality',
+    'Consolidate threshold development',
+    'Review adaptation and training response',
+  ],
+  stimulus: [e('PPPPS'), e('MSSSM'), e('-MMM-'), e('-----'), e('MMMMM'), e('SSSSM'), e('MMMMM'), e('MMMMP')],
+};
 
 const tuesday: Practice = {
   title: 'Threshold development',
@@ -269,7 +382,22 @@ export function sampleVersions(): PlanVersion[] {
     AT,
   );
   const wk = createDraft(SAMPLE_IDS.week, week7, head, AT, 'week');
-  return [p1, p2, p3, p4, tue, thu, wk];
+  const ss = submitForReview(
+    validate(createDraft(SAMPLE_IDS.season, season2027, head, AT, 'season'), head, AT),
+    head,
+    AT,
+  );
+  const b1 = authorize(
+    submitForReview(
+      validate(createDraft(SAMPLE_IDS.foundationBlock, foundation, asst, AT, 'block'), asst, AT),
+      asst,
+      AT,
+    ),
+    head,
+    AT,
+  );
+  const b2 = createDraft(SAMPLE_IDS.developmentBlock, development, asst, AT, 'block');
+  return [p1, p2, p3, p4, tue, thu, wk, ss, b1, b2];
 }
 
 /** Adds any sample record this browser doesn't have yet (008.2 browsers get the 008.3 samples). */

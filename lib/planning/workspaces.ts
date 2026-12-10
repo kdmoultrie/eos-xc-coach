@@ -11,9 +11,27 @@ export interface Workspace {
 }
 
 export const PLANNING_WORKSPACES: readonly Workspace[] = [
-  { code: '06.01', name: 'Planning & Programming Dashboard', status: 'planned', note: 'Slice 008.4' },
-  { code: '06.02', name: 'Season Planner', status: 'planned', note: 'Slice 008.4' },
-  { code: '06.03', name: 'Phase & Block Builder', status: 'planned', note: 'Slice 008.4' },
+  {
+    code: '06.01',
+    name: 'Planning & Programming Dashboard',
+    href: '/planning/dashboard/',
+    status: 'available',
+    note: 'Program overview',
+  },
+  {
+    code: '06.02',
+    name: 'Season Planner',
+    href: '/planning/season-planner/',
+    status: 'available',
+    note: 'Phases and priorities',
+  },
+  {
+    code: '06.03',
+    name: 'Phase & Block Builder',
+    href: '/planning/phase-block-builder/',
+    status: 'available',
+    note: 'Training blocks',
+  },
   {
     code: '06.04',
     name: 'Weekly Planner',
@@ -52,6 +70,11 @@ export const PLANNING_WORKSPACES: readonly Workspace[] = [
     note: 'Needs Competition data (release 011)',
   },
   { code: '06.13', name: 'Program Templates', status: 'planned', note: 'Slice 008.5' },
-  { code: '06.14', name: 'Programming Calendar', status: 'planned', note: 'Slice 008.4' },
+  {
+    code: '06.14',
+    name: 'Programming Calendar',
+    status: 'held',
+    note: 'Waiting for the 06.14 test list',
+  },
   { code: '06.15', name: 'Program Library', status: 'planned', note: 'Slice 008.5' },
 ];

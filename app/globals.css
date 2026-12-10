@@ -2263,3 +2263,230 @@ footer a {
 .todays-practice {
   margin-bottom: 14px;
 }
+
+/* ---------- Season, phases and blocks (008.4) ---------- */
+.phase-strip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.phase {
+  flex: 1 1 0;
+  min-width: 120px;
+}
+.phase > button,
+.phase > div {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--phase-bg);
+  color: var(--phase-ink);
+  text-align: left;
+}
+.phase b {
+  font-size: 14px;
+}
+.phase small {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: inherit;
+  opacity: 0.9;
+}
+.phase-0 {
+  --phase-bg: #1a7340;
+  --phase-ink: #ffffff;
+}
+.phase-1 {
+  --phase-bg: #1f6f8b;
+  --phase-ink: #ffffff;
+}
+.phase-2 {
+  --phase-bg: #1e4f7a;
+  --phase-ink: #ffffff;
+}
+.phase-3 {
+  --phase-bg: #102a43;
+  --phase-ink: #ffffff;
+}
+.phase.selected > button,
+.phase > button[aria-pressed='true'] {
+  border-color: var(--warning);
+  box-shadow: 0 0 0 2px var(--surface) inset;
+}
+.phase-now {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #102a43;
+  font-size: 11px;
+  font-weight: 700;
+}
+.emphasis {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.emphasis th,
+.emphasis td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+}
+.emphasis thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.emphasis td {
+  text-align: center;
+}
+.emphasis td span,
+.emphasis td select {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 700;
+  text-align: center;
+}
+.emphasis td select {
+  min-height: 44px;
+  padding: 0 6px;
+}
+.em-P span,
+.em-P select {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.em-S span,
+.em-S select {
+  background: color-mix(in srgb, var(--accent) 30%, var(--surface));
+  color: var(--ink);
+}
+.em-M span,
+.em-M select {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.em-none span,
+.em-none select {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.emphasis-key {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.competitions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.competition {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 80px auto;
+  align-items: end;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.competition:has(> svg) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+.competition.priority-A {
+  border-left-color: var(--ink);
+}
+.competition.priority-B {
+  border-left-color: var(--accent);
+}
+.competition-name {
+  font-weight: 600;
+}
+.priority-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.priority-A .priority-chip {
+  background: var(--ink);
+  color: var(--surface);
+}
+.weekly-focus {
+  display: grid;
+  gap: 8px;
+}
+.weekly-focus li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.week-chip {
+  display: inline-grid;
+  place-items: center;
+  min-height: 36px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.week-context {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+.week-table td,
+.week-table th {
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .phase-strip {
+    flex-direction: column;
+  }
+  .phase {
+    flex-grow: 1 !important;
+  }
+  .competition {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .competition .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+.objective-list + .panel-detail {
+  display: block;
+  margin-top: 10px;
+}
+.plan-kpis dd.kpi-note {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}

@@ -9,7 +9,7 @@ export function PlanningTabs({ current }: { current: string }) {
       <Link href="/planning/">Planning center</Link>
       {available.map((w) => (
         <Link key={w.code} href={w.href!} aria-current={w.code === current ? 'page' : undefined}>
-          {w.name}
+          {w.code === '06.01' ? 'Dashboard' : w.name}
         </Link>
       ))}
     </nav>

@@ -132,3 +132,12 @@ starts without the missing Package 06 register and training content (those works
 - Coach Home's Today's practice and the Practice destination read the practice published for the snapshot date. Drafts never show. `TODAYS_PRACTICE` fixture removed. Home differs from 008.2 only in the warm-up wording that now comes from the record (≤0.07% pixels).
 - Not built (no approved rule or content): training stimulus distribution (VR-076/VR-080 donuts), phase strip (needs 008.4 season data), practice templates (008.5), athlete view preview.
 - Evidence: gates pass; unit 56/56; 007R acceptance 59/59; Workout Builder 35/35; Practice & Week 65/65 (incl. axe AA at 390/1440 light/dark and a locked week).
+
+## 008.4 — Dashboard (06.01, VR-072), Season Planner (06.02, VR-022), Phase & Block Builder (06.03, VR-079)
+
+- Season fixture per founder ruling (10 Dec 2026): the 2026 pattern on whole 2027 weeks — Summer base May 31–Aug 1 (W1–9), Pre-competition Aug 2–29 (W10–13), Competition Aug 30–Oct 24 (W14–21), Championship Oct 25–Nov 7 (W22–23). The snapshot (Jul 13 2027) stays Week 7.
+- `lib/planning/season.ts`: season (phases, competitions with A/B/C priority and TBD dates, objectives, per-phase emphasis) and block (phase, dates, adaptations, weekly focus, weekly stimulus emphasis); week numbering; rules (contiguous whole-week phases covering the season, blocks inside their phase without overlap).
+- Record kinds `season` and `block` added to the shared lifecycle and store.
+- Screens: `/planning/dashboard/` (read only), `/planning/season-planner/`, `/planning/phase-block-builder/`. Block workload reads the Weekly Planner's weeks; unplanned weeks show “—”.
+- 06.14 Programming Calendar is held until its test list is supplied. Not built (no approved rule/data): season development emphasis curve (VR-022), block progression criteria and adaptation status (need Intelligence, release 011).
+- Evidence: gates pass; unit 63/63; 007R 59/59; Workout 35/35; Practice & Week 65/65; Season 50/50; 007R screens identical to 008.3.

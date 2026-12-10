@@ -5,14 +5,17 @@
 // Authorization here is REVIEW-ONLY: the app is a static site, so roles cannot be enforced on a
 // server (CTP-006). Real authorization arrives with the authenticated store in release 012.
 import { validatePractice, type Practice } from './practice';
+import { validateBlock, validateSeason, type Block, type SeasonPlan } from './season';
 import { validateWeek, type WeekPlan } from './week';
 import { hasErrors, validateWorkout, type Issue, type Workout } from './workout';
 
-export type RecordKind = 'workout' | 'practice' | 'week';
+export type RecordKind = 'workout' | 'practice' | 'week' | 'season' | 'block';
 export interface ContentOf {
   workout: Workout;
   practice: Practice;
   week: WeekPlan;
+  season: SeasonPlan;
+  block: Block;
 }
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
@@ -57,11 +60,18 @@ export interface PlanVersion<K extends RecordKind = RecordKind> {
 export type WorkoutVersion = PlanVersion<'workout'>;
 export type PracticeVersion = PlanVersion<'practice'>;
 export type WeekVersion = PlanVersion<'week'>;
+export type SeasonVersion = PlanVersion<'season'>;
+export type BlockVersion = PlanVersion<'block'>;
 
-/** Default rules per kind. Weeks are checked again with their linked practices by the screen. */
+/**
+ * Default rules per kind. Screens check weeks and blocks again with the records they depend on
+ * (linked practices; the season and the other blocks).
+ */
 export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): Issue[] {
   if (kind === 'practice') return validatePractice(content as Practice);
   if (kind === 'week') return validateWeek(content as WeekPlan);
+  if (kind === 'season') return validateSeason(content as SeasonPlan);
+  if (kind === 'block') return validateBlock(content as Block);
   return validateWorkout(content as Workout);
 }
 

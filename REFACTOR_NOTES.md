@@ -160,3 +160,12 @@ starts without the missing Package 06 register and training content (those works
 - Screens: `/planning/athlete-group-programming/`, `/planning/program-templates/`, `/planning/program-library/` (explorer, versions, governance, related templates, JSON export). The calendar's athlete population now applies the athlete's approved adjustment.
 - Held (unchanged): 06.08 Adaptation, 06.12 Competition Planning (need release 011 data); 06.09–06.11 Strength, Plyometric, Recovery Programming (need approved exercise content). Supplemental and competition template categories are held for the same reasons. Not built: training-focus donut (no approved rule), program archiving (no archived state in the approved lifecycle).
 - Evidence: gates pass; unit 81/81; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50; 007R screens identical to 008.4.1.
+
+## 009.1 — Live Practice execution engine (UX-006, CTP-006)
+
+- Plan approved 15 Dec 2026 (009/011 audit and plan doc): Live Practice first, then Competition, then the Intelligence shell; sample paces unchanged; UX-008 meets adopted (applied in 011-C.1); accepted roster kept; 008.5 adjustment rule used for live adjustments.
+- `lib/execution/efforts.ts`: a workout flattened to planned efforts (reps, set reps, parts, stages, blocks) with the recovery after each; totals keep unknown as unknown.
+- `lib/execution/session.ts`: practice sessions open only from a published practice (snapshot kept); attendance with six statuses, bulk “mark unrecorded present” that keeps recorded statuses, history per change; effort results with timing source, RPE 1–10, optional recovery, corrections kept; group entry skips athletes without a time; live adjustments start at the athlete's next effort (completed work never rewritten) and follow `adjustmentPolicy`; original vs effective completion (CTP-006 80% / 100%); supplemental execution for strength, plyometrics and recovery; reconciliation per domain for attending athletes; closeout carries missing records forward and locks the session.
+- `lib/execution/timer.ts`: timers as timestamps (rebuilt after reload or phone lock), pause, splits without stopping, finish-order assignment, corrections with the original value, recovery countdowns, gaps over 15 s flagged and splits after a gap marked.
+- `lib/execution/repository.ts`: memory and IndexedDB stores (separate database `eos-xc-execution`); a closed session cannot change.
+- Evidence: gates pass; unit 93/93 (12 new). No screens yet (009.2).

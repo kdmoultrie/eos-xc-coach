@@ -201,7 +201,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   await settle();
   check('A3', 'The adjustment is applied; completed repetitions unchanged', (await msg()).includes('Adjustment applied to Riley Hayes'), await msg());
   const rileyDone = (await page.locator('.live-adjust .muted-note').innerText());
-  check('A4', 'Riley’s effective prescription is now completed + 2 (original kept)', /of \d+ completed/.test(rileyDone), rileyDone);
+  check('A4', 'Riley’s effective prescription is now completed + 2 (original 5 kept)', /of \d+ completed · original 5 efforts \(already adjusted\)/.test(rileyDone), rileyDone);
   // Role rule (008.5): the assistant cannot adjust another coach's group
   await page.locator('.group-switcher button', { hasText: 'Girls G1' }).click();
   await page.getByRole('tab', { name: 'Attendance' }).click();

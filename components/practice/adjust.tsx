@@ -162,8 +162,8 @@ export function LiveAdjust({
 
       {c && (
         <p className="muted-note">
-          {name(sample!)}: {c.completed} of {c.effectiveCount} completed · original{' '}
-          {current.length ? `${current.length} efforts` : '—'}
+          {name(sample!)}: {c.completed} of {c.effectiveCount} completed · original {c.originalCount} efforts
+          {c.effectiveCount !== c.originalCount ? ' (already adjusted)' : ''}
         </p>
       )}
 

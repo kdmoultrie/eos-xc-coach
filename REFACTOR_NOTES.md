@@ -169,3 +169,10 @@ starts without the missing Package 06 register and training content (those works
 - `lib/execution/timer.ts`: timers as timestamps (rebuilt after reload or phone lock), pause, splits without stopping, finish-order assignment, corrections with the original value, recovery countdowns, gaps over 15 s flagged and splits after a gap marked.
 - `lib/execution/repository.ts`: memory and IndexedDB stores (separate database `eos-xc-execution`); a closed session cannot change.
 - Evidence: gates pass; unit 93/93 (12 new). No screens yet (009.2).
+
+## 009.2 — Live Practice Command (UX-006.01–.05, .09)
+
+- `/practice/live/`: mobile-first Live Practice Command. Start from today's published practice (session clock starts); live status (scheduled, present, not present, not recorded) and a visible “Saved on this device” status; group switcher with progress from individual records; active group card with the main set and the group's target per effort (from the practice's group pace, kept as founder decided).
+- Entry modes: attendance (six statuses, bulk “mark unrecorded present” keeping exceptions, note that modified participation authorizes nothing); athlete entry (efforts preloaded, actual time, RPE quick-select, optional recovery, completed / not completed, save advances, earlier efforts editable as corrections); group entry (one effort at a time, blanks never saved, unsaved entries kept per group while switching); desktop matrix (athletes × efforts, same records); continuous run entry (distance, duration, RPE) for continuous workouts. Athlete self-entry and shared multi-coach entry are labeled for later releases.
+- Mobile “Live” opens `/practice/live/` directly (UX-006 section 16: one action). The Practice destination gains an Open Live Practice panel; Live Practice and group entry leave the Planned list (Adjustments, Practice Summary stay Planned until 009.3).
+- Evidence: gates pass; unit 93/93; Live Practice 33/33 (incl. axe AA, 44 px controls, no sideways scroll at 390/1440 light/dark); 007R 59/59; Workout 35/35; Practice & Week 66/66 (H3 updated); Season 50/50; Calendar 42/42; Programming 50/50; 007R screens identical.

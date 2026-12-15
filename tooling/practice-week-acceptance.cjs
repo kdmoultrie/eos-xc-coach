@@ -44,7 +44,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   const rows = await page.locator('.todays-practice tbody tr').count();
   const ptxt = await page.locator('main').innerText();
   check('H2', 'Practice shows the published practice with 8 group prescriptions, read only', rows === 8 && ptxt.includes('5:45') && ptxt.includes('read only') && (await page.locator('.todays-practice input').count()) === 0, rows);
-  check('H3', 'Other Practice workspaces stay Planned', /Live Practice[\s\S]*Planned/.test(ptxt) && /later cumulative release/.test(ptxt));
+  check('H3', 'Remaining Practice workspaces stay Planned (Live Practice is available from 009.2)', /Adjustments[\s\S]*Planned/.test(ptxt) && /later cumulative release/.test(ptxt));
 
   // ---------- Practice Builder ----------
   await page.goto(base + 'planning/', { waitUntil: 'networkidle' });

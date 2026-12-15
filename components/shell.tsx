@@ -183,12 +183,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             </header>
             {children}
             <div className="mobile-bottom" role="navigation" aria-label="Mobile navigation">
-              {MOBILE_PRIMARY.map(({ id, label }) => {
+              {MOBILE_PRIMARY.map(({ id, label, href }) => {
                 const Icon = ICONS[id];
                 return (
                   <Link
                     key={id}
-                    href={destinationHref(id)}
+                    href={href ?? destinationHref(id)}
                     onClick={() => setMenu(false)}
                     aria-current={
                       current?.id === id && !pathname.startsWith('/reference/') ? 'page' : undefined

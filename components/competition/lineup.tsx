@@ -326,8 +326,8 @@ export function LineupBuilder() {
               </div>
             </dl>
             <small className="panel-detail">
-              A personal best alone should not decide the lineup. Race projections and course experience
-              arrive with Race Intelligence (011-C.2).
+              A personal best alone should not decide the lineup. Race projections are not loaded until the
+              Intelligence platform is connected.
             </small>
           </Panel>
 

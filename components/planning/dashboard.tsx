@@ -43,10 +43,19 @@ export const KIND_LABELS: Record<PlanVersion['kind'], string> = {
   template: 'Template',
   meetPrep: 'Meet preparation',
   lineup: 'Lineup',
+  raceStrategy: 'Race strategy',
+  course: 'Course notes',
 };
 
 function titleOf(v: PlanVersion): string {
-  const c = v.content as { title?: string; name?: string; competitionName?: string; division?: string };
+  const c = v.content as {
+    title?: string;
+    name?: string;
+    competitionName?: string;
+    division?: string;
+    athleteName?: string;
+  };
+  if (c.athleteName) return `${c.competitionName} · ${c.athleteName}`;
   if (c.competitionName)
     return c.division
       ? `${c.competitionName} · ${c.division === 'girls' ? 'Girls' : 'Boys'} XC`

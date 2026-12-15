@@ -28,8 +28,13 @@ import { CompetitionTabs, STORE_LOADING, useCompetition } from './shared';
 const WHERE: Record<PrepTaskDef['workspace'], string> = {
   lineup: 'Lineup Builder',
   operations: 'Team Administration (Operations, later release)',
-  raceStrategy: 'Race Strategy (011-C.2)',
-  course: 'Course Intelligence (011-C.2)',
+  raceStrategy: 'Race Strategy',
+  course: 'Course Intelligence',
+};
+const HREF: Partial<Record<PrepTaskDef['workspace'], string>> = {
+  lineup: '/competition/lineup-builder/',
+  raceStrategy: '/competition/race-strategy/',
+  course: '/competition/course/',
 };
 const who = (id?: string) => SAMPLE_COACHES.find((c) => c.id === id)?.name ?? id ?? '';
 
@@ -137,9 +142,9 @@ export function MeetPreparation() {
                     )}
                   </span>
                 </label>
-                {t.workspace === 'lineup' ? (
-                  <Link className="text-action" href={`/competition/lineup-builder/${q}`}>
-                    Lineup Builder <ArrowUpRight size={14} aria-hidden="true" />
+                {HREF[t.workspace] ? (
+                  <Link className="text-action" href={`${HREF[t.workspace]}${q}`}>
+                    {WHERE[t.workspace]} <ArrowUpRight size={14} aria-hidden="true" />
                   </Link>
                 ) : (
                   <small className="prep-where">Done in {WHERE[t.workspace]}</small>

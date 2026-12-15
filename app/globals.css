@@ -3970,3 +3970,293 @@ footer a {
     padding-left: 36px;
   }
 }
+@media (max-width: 600px) {
+  .comp-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .comp-tabs a {
+    flex: 0 0 auto;
+  }
+}
+
+/* ---------- Race intelligence and strategy (011-C.2) ---------- */
+.not-loaded {
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 500;
+}
+.ri-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ri-list .lineup-athlete {
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+}
+.ri-list .lineup-athlete[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.ri-best {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.race-bars {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.race-bars li {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 8px;
+}
+.race-bars.pack li {
+  grid-template-columns: 150px minmax(0, 1fr) 52px;
+}
+.race-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.race-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.race-bar span {
+  display: block;
+  height: 100%;
+  background: var(--muted);
+}
+.race-bars li.scoring .race-bar span,
+.race-bars:not(.pack) .race-bar span {
+  background: var(--accent);
+}
+.dosage.compact {
+  margin: 0;
+}
+.vs-best {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.km-plan {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.km-plan li {
+  display: grid;
+  grid-template-columns: 52px 110px minmax(0, 1fr) 100px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.km-plan .field {
+  margin: 0;
+}
+.km-plan input {
+  min-height: 44px;
+}
+.km-elapsed {
+  color: var(--muted);
+  text-align: right;
+}
+.km-split {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+.km-total {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  font-size: 16px;
+}
+.course-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-content: start;
+  margin: 10px 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.course-km {
+  padding: 8px;
+  border-right: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.course-seg {
+  position: absolute;
+  min-height: 44px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-seg[aria-pressed='true'] {
+  background: var(--accent-soft);
+}
+.course-segments {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.course-segments li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 90px 90px minmax(0, 2fr) 44px;
+  align-items: end;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.course-segments li.focused {
+  border-color: var(--accent);
+}
+.course-segments input,
+.scoring-table input {
+  min-height: 44px;
+}
+.scoring-table input {
+  width: 80px;
+}
+.scoring-table th small {
+  display: block;
+  color: var(--muted);
+  font-weight: 500;
+}
+.scoring-verdict {
+  font-weight: 650;
+}
+.champ-timeline {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.champ-timeline li {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-left: 4px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.champ-timeline li.primary {
+  border-left-color: var(--accent);
+}
+.champ-timeline span {
+  display: grid;
+}
+.champ-timeline small {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .km-plan li {
+    grid-template-columns: 44px minmax(0, 1fr) 80px;
+  }
+  .km-plan .km-cue {
+    grid-column: 1 / -1;
+  }
+  .km-plan .km-elapsed {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .course-segments li {
+    grid-template-columns: 1fr 1fr;
+  }
+  .course-segments li > .field:first-child,
+  .course-segments .course-note {
+    grid-column: 1 / -1;
+  }
+  .race-bars.pack li {
+    grid-template-columns: minmax(0, 1fr) 52px;
+  }
+  .race-bars.pack .race-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .scoring-table input {
+    width: 64px;
+  }
+}
+.scoring-table input {
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.scoring-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.scoring-row .field {
+  width: 200px;
+}
+.scoring-row .secondary {
+  min-height: 44px;
+}
+.scoring-outcome .lineup-counts {
+  margin-bottom: 10px;
+}
+.champ-timeline b {
+  color: var(--ink);
+}
+@media (max-width: 600px) {
+  .scoring-table th,
+  .scoring-table td {
+    padding: 6px 4px;
+  }
+  .scoring-table input {
+    width: 56px;
+  }
+}
+@media (max-width: 600px) {
+  .scoring-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 13px;
+  }
+  .scoring-table th,
+  .scoring-table td {
+    overflow-wrap: anywhere;
+  }
+  .scoring-table input {
+    width: 100%;
+    min-width: 0;
+  }
+}

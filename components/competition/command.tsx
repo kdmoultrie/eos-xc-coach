@@ -61,6 +61,7 @@ export function CompetitionCommand() {
     0,
   );
   const prep = c.prepOf(meet.id);
+  const plans = c.strategiesFor(meet.id).filter((v) => divisions.includes(v.content.division));
   const progress = prepProgress(prep?.content ?? null);
   const { week, phase } = competitionWeek(season, meet.date!);
   const days = daysUntil(meet.date!, SNAPSHOT_DATE);
@@ -151,7 +152,7 @@ export function CompetitionCommand() {
         </div>
         <div>
           <dt>Race plans drafted</dt>
-          <dd className="kpi-note">With Race Strategy (011-C.2)</dd>
+          <dd>{plans.length}</dd>
         </div>
         <div>
           <dt>Open preparation tasks</dt>
@@ -174,7 +175,15 @@ export function CompetitionCommand() {
               </div>
             );
           })}
-          <Meter label="Individual race plans" value={null} detail="Arrives with Race Strategy (011-C.2)" />
+          <Meter
+            label="Individual race plans"
+            value={entered ? Math.min(100, Math.round((plans.length / entered) * 100)) : null}
+            detail={
+              entered
+                ? `${plans.length} for ${entered} entered athletes`
+                : `${plans.length} drafted · no entries yet`
+            }
+          />
           <Meter
             label="Meet preparation tasks"
             value={progress.percent}

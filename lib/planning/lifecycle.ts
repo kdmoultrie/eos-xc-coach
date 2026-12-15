@@ -6,6 +6,7 @@
 // server (CTP-006). Real authorization arrives with the authenticated store in release 012.
 import type { TrainingGroup } from '../domain/types';
 import { validateLineup, validateMeetPrep, type Lineup, type MeetPrep } from '../competition/competition';
+import { validateCourse, validateStrategy, type CourseNotes, type RaceStrategy } from '../competition/race';
 import { repository } from '../repository';
 import { validatePractice, type Practice } from './practice';
 import { validateAdjustment, validatePods, type Adjustment, type PodPlan } from './programming';
@@ -24,7 +25,9 @@ export type RecordKind =
   | 'adjustment'
   | 'template'
   | 'meetPrep'
-  | 'lineup';
+  | 'lineup'
+  | 'raceStrategy'
+  | 'course';
 export interface ContentOf {
   workout: Workout;
   practice: Practice;
@@ -36,6 +39,8 @@ export interface ContentOf {
   template: Template;
   meetPrep: MeetPrep;
   lineup: Lineup;
+  raceStrategy: RaceStrategy;
+  course: CourseNotes;
 }
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
@@ -104,6 +109,8 @@ export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): 
   if (kind === 'template') return validateTemplate(content as Template, rulesFor);
   if (kind === 'meetPrep') return validateMeetPrep(content as MeetPrep);
   if (kind === 'lineup') return validateLineup(content as Lineup, repository.list());
+  if (kind === 'raceStrategy') return validateStrategy(content as RaceStrategy);
+  if (kind === 'course') return validateCourse(content as CourseNotes);
   return validateWorkout(content as Workout);
 }
 

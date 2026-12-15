@@ -338,6 +338,14 @@ export function SeasonPlanner() {
                         >
                           <Trash2 size={18} aria-hidden="true" />
                         </button>
+                        <label className="field competition-purpose">
+                          <span>Developmental purpose (optional)</span>
+                          <input
+                            value={c.purpose ?? ''}
+                            onChange={(e) => setComp(i, { purpose: e.target.value || undefined })}
+                            placeholder="e.g. Establish initial competitive benchmarks"
+                          />
+                        </label>
                       </>
                     ) : (
                       <>
@@ -367,7 +375,8 @@ export function SeasonPlanner() {
                 </button>
               )}
               <small className="panel-detail">
-                Fictional competitions. Real meets come from the Competition release.
+                Illustrative competitions; dates and meet requirements are not officially verified. Meet
+                preparation and lineups are in Competition.
               </small>
             </Panel>
           </div>

@@ -5,6 +5,8 @@
 // Authorization here is REVIEW-ONLY: the app is a static site, so roles cannot be enforced on a
 // server (CTP-006). Real authorization arrives with the authenticated store in release 012.
 import type { TrainingGroup } from '../domain/types';
+import { validateLineup, validateMeetPrep, type Lineup, type MeetPrep } from '../competition/competition';
+import { repository } from '../repository';
 import { validatePractice, type Practice } from './practice';
 import { validateAdjustment, validatePods, type Adjustment, type PodPlan } from './programming';
 import { validateBlock, validateSeason, type Block, type SeasonPlan } from './season';
@@ -13,7 +15,16 @@ import { validateWeek, type WeekPlan } from './week';
 import { hasErrors, validateWorkout, type Issue, type Workout } from './workout';
 
 export type RecordKind =
-  'workout' | 'practice' | 'week' | 'season' | 'block' | 'pods' | 'adjustment' | 'template';
+  | 'workout'
+  | 'practice'
+  | 'week'
+  | 'season'
+  | 'block'
+  | 'pods'
+  | 'adjustment'
+  | 'template'
+  | 'meetPrep'
+  | 'lineup';
 export interface ContentOf {
   workout: Workout;
   practice: Practice;
@@ -23,6 +34,8 @@ export interface ContentOf {
   pods: PodPlan;
   adjustment: Adjustment;
   template: Template;
+  meetPrep: MeetPrep;
+  lineup: Lineup;
 }
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
@@ -74,6 +87,8 @@ export type BlockVersion = PlanVersion<'block'>;
 export type PodsVersion = PlanVersion<'pods'>;
 export type AdjustmentVersion = PlanVersion<'adjustment'>;
 export type TemplateVersion = PlanVersion<'template'>;
+export type MeetPrepVersion = PlanVersion<'meetPrep'>;
+export type LineupVersion = PlanVersion<'lineup'>;
 
 /**
  * Default rules per kind. Screens check weeks and blocks again with the records they depend on
@@ -87,6 +102,8 @@ export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): 
   if (kind === 'pods') return validatePods(content as PodPlan);
   if (kind === 'adjustment') return validateAdjustment(content as Adjustment);
   if (kind === 'template') return validateTemplate(content as Template, rulesFor);
+  if (kind === 'meetPrep') return validateMeetPrep(content as MeetPrep);
+  if (kind === 'lineup') return validateLineup(content as Lineup, repository.list());
   return validateWorkout(content as Workout);
 }
 

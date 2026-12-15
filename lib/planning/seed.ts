@@ -17,7 +17,7 @@ import { repository } from '../repository';
 import { adjustmentPolicy, type Adjustment, type Pod, type PodPlan } from './programming';
 import type { PlanningRepository } from './repository';
 import type { Template } from './templates';
-import type { Block, Emphasis, SeasonPlan } from './season';
+import type { Block, Competition, Emphasis, SeasonPlan } from './season';
 import type { WeekPlan } from './week';
 import type { Workout } from './workout';
 
@@ -136,6 +136,30 @@ function podPlan(): PodPlan {
 
 const e = (row: string) => row.split('') as Emphasis[];
 
+export const SEASON_2027_COMPETITIONS: readonly Competition[] = [
+  {
+    id: 'c1',
+    name: 'Season Opener',
+    date: '2027-08-28',
+    priority: 'C',
+    purpose: 'Establish initial competitive benchmarks.',
+  },
+  { id: 'c2', name: 'Developmental Invitational', date: '2027-09-11', priority: 'C' },
+  { id: 'c3', name: 'APS Championship', date: '2027-09-29', priority: 'B' },
+  { id: 'c4', name: 'Preparatory Invitational', date: '2027-10-16', priority: 'B' },
+  { id: 'c5', name: 'Sectional Championship', date: '2027-10-30', priority: 'B' },
+  { id: 'c6', name: 'State Championship', date: '2027-11-07', priority: 'A' },
+];
+
+/** The 008 sample calendar, kept only to recognise an untouched stored sample and update it. */
+const SEASON_2027_COMPETITIONS_008: readonly Competition[] = [
+  { id: 'c1', name: 'Season opener', date: '2027-08-28', priority: 'C' },
+  { id: 'c2', name: 'Early invitational', date: null, priority: 'C' },
+  { id: 'c3', name: 'Conference championship', date: null, priority: 'B' },
+  { id: 'c4', name: 'Sectionals', date: '2027-10-30', priority: 'A' },
+  { id: 'c5', name: 'State championship', date: '2027-11-06', priority: 'A' },
+];
+
 // Founder ruling 10 Dec 2026: the 2026 season pattern on whole 2027 weeks.
 const season2027: SeasonPlan = {
   title: '2027 XC season',
@@ -187,13 +211,8 @@ const season2027: SeasonPlan = {
       emphasis: e('MMSPSMMP'),
     },
   ],
-  competitions: [
-    { id: 'c1', name: 'Season opener', date: '2027-08-28', priority: 'C' },
-    { id: 'c2', name: 'Early invitational', date: null, priority: 'C' },
-    { id: 'c3', name: 'Conference championship', date: null, priority: 'B' },
-    { id: 'c4', name: 'Sectionals', date: '2027-10-30', priority: 'A' },
-    { id: 'c5', name: 'State championship', date: '2027-11-06', priority: 'A' },
-  ],
+  // Founder decision 15 Dec 2026: the UX-008 competition calendar (illustrative, not officially verified).
+  competitions: SEASON_2027_COMPETITIONS,
   publicationHorizonWeeks: 2,
   objectives: [
     'Build a durable aerobic foundation (summer base)',
@@ -517,5 +536,25 @@ export function sampleVersions(): PlanVersion[] {
 
 /** Adds any sample record this browser doesn't have yet (008.2 browsers get the 008.3 samples). */
 export async function ensureSamples(repo: PlanningRepository) {
-  for (const v of sampleVersions()) if ((await repo.versions(v.recordId)).length === 0) await repo.save(v);
+  for (const v of sampleVersions()) {
+    const stored = await repo.versions(v.recordId);
+    if (stored.length === 0) await repo.save(v);
+    else if (isUntouched008Season(stored, v)) await repo.save(v);
+  }
+}
+
+/**
+ * 011-C.1 sample update: a browser that stored the 008 season sample and never changed it gets the
+ * UX-008 calendar. Only the unchanged sample version (same history, not locked) is replaced; a season
+ * the coach edited or revised is left exactly as it is.
+ */
+function isUntouched008Season(stored: readonly PlanVersion[], sample: PlanVersion) {
+  if (sample.kind !== 'season' || stored.length !== 1) return false;
+  const v = stored[0];
+  return (
+    v.kind === 'season' &&
+    v.state === sample.state &&
+    v.history.length === sample.history.length &&
+    JSON.stringify((v.content as SeasonPlan).competitions) === JSON.stringify(SEASON_2027_COMPETITIONS_008)
+  );
 }

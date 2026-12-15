@@ -206,13 +206,13 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   const q2 = (await page.locator('.queue').innerText()).replace(/\n/g, ' ');
   check('T15d', 'An authorized week inside the horizon publishes (queue 0 / 0 / 7)', (await msg()).includes('Week published') && /Draft days 0 Authorized 0 Published 7/.test(q2), q2);
 
-  // T17 Competitions (Season opener, Aug 28, priority C)
+  // T17 Competitions (Season Opener, Aug 28, priority C)
   await page.getByRole('button', { name: 'Month', exact: true }).click();
   for (let i = 0; i < 7; i++) await page.locator('.mini-month-head button[aria-label="Next week"]').click();
   await settle();
   const aug = await page.locator('.month-grid').innerText();
-  const tbd = await page.locator('.conflicts').innerText();
-  check('T17', 'Competitions sit on their dates with priority; TBD ones are listed, not placed', aug.includes('Season opener (C)') && tbd.includes('Competitions to be dated: Early invitational (C), Conference championship (B)'), aug.includes('Season opener (C)'));
+  const tbd = (await page.locator('.conflicts').count()) ? await page.locator('.conflicts').first().innerText() : '';
+  check('T17', 'Competitions sit on their dates with priority; every UX-008 meet is dated (011-C.1)', aug.includes('Season Opener (C)') && !tbd.includes('Competitions to be dated'), aug.includes('Season Opener (C)'));
 
   // Reset again so the sample is clean
   await page.goto(base + 'planning/weekly-planner/', { waitUntil: 'networkidle' });

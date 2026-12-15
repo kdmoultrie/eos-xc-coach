@@ -57,7 +57,17 @@ test('season rules: phases must be contiguous whole weeks covering the season', 
 
 test('competitions: TBD dates allowed, outside the season warned, A priority expected', () => {
   const ss = season();
-  assert.equal(ss.competitions.filter((c) => c.date === null).length, 2);
+  // 011-C.1: the UX-008 calendar has every competition dated; TBD dates stay allowed.
+  assert.equal(ss.competitions.filter((c) => c.date === null).length, 0);
+  assert.deepEqual(
+    codes(
+      s.validateSeason({
+        ...ss,
+        competitions: [...ss.competitions, { id: 't', name: 'TBD meet', date: null, priority: 'C' }],
+      }),
+    ).filter((c) => c.startsWith('error')),
+    [],
+  );
   const outside = {
     ...ss,
     competitions: [...ss.competitions, { id: 'x', name: 'Winter meet', date: '2027-12-04', priority: 'C' }],

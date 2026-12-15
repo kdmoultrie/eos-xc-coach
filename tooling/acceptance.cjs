@@ -150,7 +150,12 @@ async function openDirectory(page) {
   await navItem(page, 'Practice').click();
   await page.waitForTimeout(400);
   check('N2-Practice', 0, 'Practice opens Live Practice with no Planned workspaces left (009.3)', /Live Practice/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
-  for (const d of ['Intelligence', 'Competition', 'Operations']) {
+  // Competition is live from 011-C.1 (Competition Command).
+  await gotoHome(page);
+  await navItem(page, 'Competition').click();
+  await page.waitForTimeout(600);
+  check('N2-Competition', 0, 'Competition opens Competition Command (011-C.1)', /Competition Command/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
+  for (const d of ['Intelligence', 'Operations']) {
     await gotoHome(page);
     await navItem(page, d).click();
     await page.waitForTimeout(250);

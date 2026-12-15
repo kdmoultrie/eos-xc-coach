@@ -53,6 +53,8 @@ export interface Competition {
   /** Null while the date is to be confirmed. */
   readonly date: string | null;
   readonly priority: Priority;
+  /** The meet's developmental purpose (UX-008.02), if recorded. */
+  readonly purpose?: string;
 }
 
 export interface SeasonPlan {

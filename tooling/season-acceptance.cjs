@@ -59,7 +59,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   // ---------- Season Planner ----------
   await go(SP);
   k = await kpis();
-  check('S1', 'Season: May 31 – Nov 7, 23 weeks (161 days), current phase Summer base week 7, 2 A · 1 B · 2 C, In review', k.includes('23 weeks (161 days)') && k.includes('Summer base') && k.includes('Week 7 of the season') && k.includes('2 A · 1 B · 2 C') && k.includes('In review'), k);
+  check('S1', 'Season: May 31 – Nov 7, 23 weeks (161 days), current phase Summer base week 7, 1 A · 3 B · 2 C (UX-008 calendar), In review', k.includes('23 weeks (161 days)') && k.includes('Summer base') && k.includes('Week 7 of the season') && k.includes('Key competitions 6') && k.includes('1 A · 3 B · 2 C') && k.includes('In review'), k);
   check('S2', 'A season in review is locked for editing', await page.locator('.season-form').evaluate((e) => e.disabled));
   await action('Authorize').click();
   await settle();

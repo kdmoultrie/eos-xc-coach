@@ -41,10 +41,16 @@ export const KIND_LABELS: Record<PlanVersion['kind'], string> = {
   pods: 'Pace pods',
   adjustment: 'Adjustment',
   template: 'Template',
+  meetPrep: 'Meet preparation',
+  lineup: 'Lineup',
 };
 
 function titleOf(v: PlanVersion): string {
-  const c = v.content as { title?: string; name?: string };
+  const c = v.content as { title?: string; name?: string; competitionName?: string; division?: string };
+  if (c.competitionName)
+    return c.division
+      ? `${c.competitionName} · ${c.division === 'girls' ? 'Girls' : 'Boys'} XC`
+      : c.competitionName;
   return c.title ?? c.name ?? v.recordId;
 }
 

@@ -4260,3 +4260,12 @@ footer a {
     min-width: 0;
   }
 }
+.ri-name {
+  display: grid;
+}
+@media (max-width: 900px) {
+  /* On a phone the selected athlete comes first; the list follows. */
+  .ri-grid > .lineup-side {
+    order: -1;
+  }
+}

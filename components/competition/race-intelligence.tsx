@@ -73,7 +73,7 @@ export function RaceIntelligence() {
         </div>
       </dl>
 
-      <div className="comp-grid wide-left">
+      <div className="comp-grid wide-left ri-grid">
         <Panel title="Athlete performance" icon={<LineChart size={18} />} detail="Best recorded 5K first">
           <ul className="ri-list">
             {roster.map((a) => (
@@ -87,7 +87,7 @@ export function RaceIntelligence() {
                   <span className="avatar" aria-hidden="true">
                     {initials(a.name)}
                   </span>
-                  <span>
+                  <span className="ri-name">
                     <b>{a.name}</b>
                     <small>{a.group}</small>
                   </span>

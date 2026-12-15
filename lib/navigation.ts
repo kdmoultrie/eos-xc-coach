@@ -32,7 +32,7 @@ export const MOBILE_PRIMARY: readonly { id: DestinationId; label: string; href?:
 export type PlannedDestinationId = Exclude<DestinationId, 'home' | 'athletes' | 'planning'>;
 
 export const PLANNED_WORKSPACES: Readonly<Record<PlannedDestinationId, readonly string[]>> = {
-  practice: ['Adjustments', 'Practice Summary'],
+  practice: [],
   intelligence: ['Training Response', 'Adaptation Review', 'Evidence Validation', 'Coaching Decision Center'],
   competition: ['Competition Calendar', 'Race Intelligence', 'Race Strategy'],
   operations: [

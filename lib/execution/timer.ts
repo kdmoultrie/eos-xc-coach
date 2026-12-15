@@ -114,3 +114,11 @@ export function formatMs(ms: number) {
   const tenth = Math.floor((t % 1000) / 100);
   return `${neg ? '−' : ''}${m}:${String(s).padStart(2, '0')}.${tenth}`;
 }
+
+/** A saved time in seconds: whole seconds as m:ss, finish-order times with tenths as m:ss.t. */
+export function formatSeconds(sec: number): string {
+  const tenths = Math.round(sec * 10);
+  const whole = Math.floor(tenths / 10);
+  const base = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+  return tenths % 10 ? `${base}.${tenths % 10}` : base;
+}

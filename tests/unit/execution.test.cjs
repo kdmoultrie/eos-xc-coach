@@ -323,3 +323,50 @@ test('timers rebuild from timestamps, keep independent contexts, flag gaps and k
   const back = JSON.parse(JSON.stringify(rec));
   assert.equal(tm.elapsed(back, 30_000), 30_000);
 });
+
+test('009.3 preview: 2 of 5 × 1000 done, keep 1 more → 3000 m, −40%; preview changes nothing', () => {
+  let s = present(open());
+  s = ex.recordEffort(s, avery(), 0, rep(254, 5), asst, T);
+  s = ex.recordEffort(s, avery(), 1, rep(256, 6), asst, T);
+  const fn = (cur, from) => ex.ADJUST.remainingRecovery(180)(ex.ADJUST.remainingCount(1)(cur, from), 0);
+  const p = ex.previewAdjustment(s, avery(), fn);
+  assert.equal(p.completedMeters, 2000);
+  assert.equal(p.remainingEfforts, 1);
+  assert.equal(p.originalMeters, 5000);
+  assert.equal(p.revisedMeters, 3000);
+  assert.equal(p.volumeChange, -40);
+  assert.equal(p.proposed[0].recoveryAfter.kind, 'none');
+  assert.equal(ex.effectiveEfforts(s, avery()).length, 5);
+  const q = ex.previewAdjustment(s, avery(), ex.ADJUST.nextRecovery(120));
+  assert.equal(q.volumeChange, 0);
+  assert.deepEqual(q.proposed[0].recoveryAfter, { kind: 'time', seconds: 120 });
+});
+
+test('009.3 the recovery method is kept on the adjustment; finish-order times keep tenths', () => {
+  let s = present(open());
+  s = ex.adjustLive(
+    s,
+    [avery()],
+    {
+      id: 'a2',
+      scope: 'nextRecovery',
+      efforts: ex.ADJUST.nextRecovery(120),
+      reason: 'Needs more recovery',
+      appliedTo: 'Avery Carter',
+      recoveryMethod: 'walking',
+    },
+    asst,
+    T,
+    pr.adjustmentPolicy,
+  );
+  assert.equal(s.executions[avery()].adjustments[0].recoveryMethod, 'walking');
+  s = ex.recordEffort(s, avery(), 0, { status: 'completed', seconds: 214.3, source: 'finishOrder' }, asst, T);
+  assert.equal(s.executions[avery()].results[0].seconds, 214.3);
+  assert.equal(s.executions[avery()].results[0].source, 'finishOrder');
+});
+
+test('009.3 saved times show tenths only when they have them', () => {
+  assert.equal(tm.formatSeconds(214.3), '3:34.3');
+  assert.equal(tm.formatSeconds(254), '4:14');
+  assert.equal(tm.formatSeconds(59.96), '1:00');
+});

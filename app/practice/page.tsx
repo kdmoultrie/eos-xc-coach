@@ -1,4 +1,3 @@
-import { PlannedDestination } from '../../components/planned';
 import { LiveLaunch } from '../../components/practice/launch';
 import { TodaysPractice } from '../../components/planning/published';
 import { PageIntro } from '../../components/shell';
@@ -10,7 +9,6 @@ export default function PracticePage() {
       <PageIntro title="Practice" />
       <LiveLaunch />
       <TodaysPractice date={SNAPSHOT_DATE} />
-      <PlannedDestination id="practice" />
     </>
   );
 }

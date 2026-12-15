@@ -66,7 +66,11 @@ export interface LiveAdjustment extends Stamp {
   readonly reason: string;
   /** Who it was applied to (one athlete, a pod or a group), for the record. */
   readonly appliedTo: string;
+  /** How the athlete recovers (standing, walking, jogging), when the adjustment changes recovery. */
+  readonly recoveryMethod?: RecoveryMethod;
 }
+
+export type RecoveryMethod = 'standing' | 'walking' | 'jogging';
 
 export interface AthleteExecution {
   readonly athleteId: string;
@@ -333,6 +337,7 @@ export function adjustLive(
     efforts: (current: readonly PlannedEffort[], from: number) => PlannedEffort[];
     reason: string;
     appliedTo: string;
+    recoveryMethod?: RecoveryMethod;
   },
   actor: Actor,
   at: string,
@@ -357,6 +362,7 @@ export function adjustLive(
       efforts,
       reason: adjustment.reason,
       appliedTo: adjustment.appliedTo,
+      ...(adjustment.recoveryMethod ? { recoveryMethod: adjustment.recoveryMethod } : {}),
       ...stamp(actor, at),
     };
     next = freeze({
@@ -532,4 +538,45 @@ export function closeSession(s: PracticeSession, actor: Actor, at: string): Prac
   for (const [d, v] of Object.entries(r.domains))
     if (v.missing.length) carried.push(`${v.missing.length} missing ${d} records`);
   return freeze({ ...s, status: 'closed', closedAt: at, closedBy: actor.id, carriedForward: carried });
+}
+
+export interface AdjustmentPreview {
+  /** Distance already run (completed efforts with a known distance). */
+  readonly completedMeters: number;
+  readonly remainingEfforts: number;
+  readonly originalMeters: number | null;
+  /** Completed plus remaining planned distance under the proposed change. */
+  readonly revisedMeters: number | null;
+  /** Revised vs original planned distance, % (null when unknown). */
+  readonly volumeChange: number | null;
+  readonly proposed: readonly PlannedEffort[];
+}
+
+/** What a live adjustment would do for one athlete, before it is applied (UX-006.08 review). */
+export function previewAdjustment(
+  s: PracticeSession,
+  athleteId: string,
+  efforts: (current: readonly PlannedEffort[], from: number) => PlannedEffort[],
+): AdjustmentPreview {
+  const from = nextEffortIndex(s, athleteId);
+  const current = effectiveEfforts(s, athleteId);
+  const proposed = efforts(current, from);
+  const results = executionOf(s, athleteId).results;
+  const completedMeters = results
+    .filter((r) => r.status === 'completed' && r.index < from)
+    .reduce((m, r) => m + (r.meters ?? current[r.index]?.meters ?? 0), 0);
+  const originalMeters = effortTotals(originalEfforts(s)).meters;
+  const rest = effortTotals(proposed).meters;
+  const revisedMeters = rest === null ? null : completedMeters + rest;
+  return {
+    completedMeters,
+    remainingEfforts: proposed.length,
+    originalMeters,
+    revisedMeters,
+    volumeChange:
+      originalMeters && revisedMeters !== null
+        ? Math.round(((revisedMeters - originalMeters) / originalMeters) * 100)
+        : null,
+    proposed,
+  };
 }

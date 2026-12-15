@@ -5,10 +5,26 @@
 // until release 012). Timing tools, live adjustments and closeout arrive in 009.3.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CheckCheck, Clock3, Grid3x3, ListChecks, Play, Save, User, Users } from 'lucide-react';
+import {
+  CheckCheck,
+  ClipboardCheck,
+  Clock3,
+  Dumbbell,
+  Grid3x3,
+  ListChecks,
+  Play,
+  Save,
+  SlidersHorizontal,
+  Timer as TimerIcon,
+  User,
+  Users,
+} from 'lucide-react';
+import { LiveAdjust } from './adjust';
+import { PracticeSummary } from './summary';
+import { Supplemental } from './supplemental';
+import { Timing } from './timing';
 import type { TrainingGroup } from '../../lib/domain/types';
 import { repository } from '../../lib/repository';
-import { clock } from '../../lib/domain/metrics';
 import type { PlannedEffort } from '../../lib/execution/efforts';
 import { BrowserExecutionRepository } from '../../lib/execution/repository';
 import {
@@ -29,7 +45,7 @@ import {
   type EffortValues,
   type PracticeSession,
 } from '../../lib/execution/session';
-import { elapsed, formatMs, newTimer, start } from '../../lib/execution/timer';
+import { elapsed, formatMs, formatSeconds, newTimer, start } from '../../lib/execution/timer';
 import { TRAINING_GROUPS, primaryOf } from '../../lib/planning/practice';
 import { SAMPLE_COACHES } from '../../lib/planning/seed';
 import { longDate, SNAPSHOT_DATE } from '../../lib/snapshot';
@@ -47,7 +63,16 @@ const STATUS_LABELS: Record<AttendanceStatus, string> = {
   modified: 'Modified participation',
   unrecorded: 'Not recorded',
 };
-type Mode = 'attendance' | 'athlete' | 'group' | 'matrix' | 'continuous';
+type Mode =
+  | 'attendance'
+  | 'athlete'
+  | 'group'
+  | 'matrix'
+  | 'continuous'
+  | 'timing'
+  | 'adjust'
+  | 'components'
+  | 'summary';
 const SESSION_CLOCK = 'session-clock';
 const name = (id: string) => repository.get(id)?.name ?? id;
 const initials = (id: string) =>
@@ -72,6 +97,12 @@ function useSession(date: string) {
       return;
     }
     void repo.get(id).then((s) => setSession(s ?? null));
+    // Another tab on this device may have saved since: reload the newest record when the page is shown again.
+    const onShow = () => {
+      if (document.visibilityState === 'visible') void repo.get(id).then((s) => setSession(s ?? null));
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
   }, [published.status, id, repo]);
 
   const commit = useCallback(
@@ -131,6 +162,14 @@ export function LivePractice() {
       setMessage({ tone: 'error', text: e instanceof ExecutionError ? e.message : (e as Error).message });
     }
   };
+
+  const save = useCallback(
+    async (next: PracticeSession, ok: string) => {
+      await commit(next);
+      if (ok) setMessage({ tone: 'ok', text: ok });
+    },
+    [commit],
+  );
 
   const groupIds = useMemo(
     () => (session ? session.roster.filter((r) => r.group === group).map((r) => r.athleteId) : []),
@@ -297,7 +336,11 @@ export function LivePractice() {
                     ['athlete', 'Athlete entry', User],
                     ['group', 'Group entry', Users],
                     ['matrix', 'Matrix', Grid3x3],
+                    ['timing', 'Timing', TimerIcon],
                   ] as const)),
+              ['adjust', 'Adjust', SlidersHorizontal],
+              ['components', 'Strength & recovery', Dumbbell],
+              ['summary', 'Summary', ClipboardCheck],
             ] as const
           ).map(([m, label, Icon]) => (
             <button
@@ -407,6 +450,47 @@ export function LivePractice() {
             act(() => recordEffort(session, id, 0, values, actor, now()), `${name(id)}: run saved.`)
           }
         />
+      )}
+
+      {mode === 'timing' && !locked && (
+        <Timing
+          key={group}
+          session={session}
+          group={group}
+          ids={attendingInGroup}
+          actor={actor}
+          commit={save}
+          onAdjust={() => setMode('adjust')}
+        />
+      )}
+
+      {mode === 'adjust' && !locked && (
+        <LiveAdjust
+          key={group}
+          session={session}
+          group={group}
+          ids={attendingInGroup}
+          actor={actor}
+          commit={save}
+          onError={(text) => setMessage({ tone: 'error', text })}
+        />
+      )}
+
+      {mode === 'components' && !locked && (
+        <Supplemental
+          key={group}
+          session={session}
+          group={group}
+          ids={attendingInGroup}
+          actor={actor}
+          commit={save}
+        />
+      )}
+
+      {mode === 'summary' && <PracticeSummary session={session} actor={actor} commit={save} />}
+
+      {locked && mode !== 'summary' && (
+        <p className="locked-note">This practice is complete. Entries are closed; see the Summary.</p>
       )}
 
       <div className="live-foot">
@@ -691,7 +775,13 @@ function AthleteEntry({
                 <tr key={i}>
                   <th scope="row">{p.label}</th>
                   <td>{formatClock(targetSeconds(p, pace)) || '—'}</td>
-                  <td>{r ? (r.status === 'notCompleted' ? 'Not completed' : clock(r.seconds ?? 0)) : '—'}</td>
+                  <td>
+                    {r
+                      ? r.status === 'notCompleted'
+                        ? 'Not completed'
+                        : formatSeconds(r.seconds ?? 0)
+                      : '—'}
+                  </td>
                   <td>{r?.rpe ?? '—'}</td>
                   <td>
                     {p.recoveryAfter.kind === 'none'
@@ -770,7 +860,7 @@ function GroupEntry({
                 <b>{name(id)}</b>
                 <small>
                   Target {e ? formatClock(targetSeconds(e, pace)) || '—' : 'not in plan'}
-                  {saved?.seconds ? ` · saved ${clock(saved.seconds)}` : ''}
+                  {saved?.seconds ? ` · saved ${formatSeconds(saved.seconds)}` : ''}
                 </small>
               </span>
               <ClockInput
@@ -924,7 +1014,7 @@ function ContinuousEntry({
       {saved && (
         <p className="muted-note">
           Saved: {saved.meters ? `${toMiles(saved.meters).toFixed(2)} mi` : ''}{' '}
-          {saved.seconds ? clock(saved.seconds) : ''}
+          {saved.seconds ? formatSeconds(saved.seconds) : ''}
           {saved.rpe ? ` · RPE ${saved.rpe}` : ''}
         </p>
       )}

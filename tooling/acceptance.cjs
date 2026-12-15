@@ -145,7 +145,12 @@ async function openDirectory(page) {
   await navItem(page, 'Planning').click();
   await page.waitForTimeout(250);
   check('N3-Planning', 0, 'Planning center lists Package 06 workspaces, later ones labeled', (await page.locator('.workspaces li').count()) === 15 && /Planned/.test(await page.locator('main').innerText()));
-  for (const d of ['Practice', 'Intelligence', 'Competition', 'Operations']) {
+  // Practice is fully live from 009.3 (Live Practice covers adjustments and the summary).
+  await gotoHome(page);
+  await navItem(page, 'Practice').click();
+  await page.waitForTimeout(400);
+  check('N2-Practice', 0, 'Practice opens Live Practice with no Planned workspaces left (009.3)', /Live Practice/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
+  for (const d of ['Intelligence', 'Competition', 'Operations']) {
     await gotoHome(page);
     await navItem(page, d).click();
     await page.waitForTimeout(250);

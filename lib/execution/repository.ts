@@ -94,6 +94,13 @@ export class BrowserExecutionRepository implements ExecutionRepository {
     checkSessionSave((await done(store.get(s.id))) as PracticeSession | undefined);
     await done(store.put(s));
   }
+  /** Every session on this device (newest first), for Intelligence evidence. */
+  async all() {
+    const db = await this.conn();
+    return ((await done(db.transaction(STORE).objectStore(STORE).getAll())) as PracticeSession[]).sort(
+      newestFirst,
+    );
+  }
   /** Removes every session (used by “Reset sample data”). */
   async clear() {
     const db = await this.conn();

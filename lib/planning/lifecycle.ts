@@ -7,6 +7,13 @@
 import type { TrainingGroup } from '../domain/types';
 import { validateLineup, validateMeetPrep, type Lineup, type MeetPrep } from '../competition/competition';
 import { validateCourse, validateStrategy, type CourseNotes, type RaceStrategy } from '../competition/race';
+import { validateRaceReport, type RaceReport } from '../competition/postrace';
+import {
+  validateDecision,
+  validateOutcome,
+  type Decision,
+  type DecisionOutcome,
+} from '../intelligence/decisions';
 import { repository } from '../repository';
 import { validatePractice, type Practice } from './practice';
 import { validateAdjustment, validatePods, type Adjustment, type PodPlan } from './programming';
@@ -27,7 +34,10 @@ export type RecordKind =
   | 'meetPrep'
   | 'lineup'
   | 'raceStrategy'
-  | 'course';
+  | 'course'
+  | 'decision'
+  | 'outcome'
+  | 'raceReport';
 export interface ContentOf {
   workout: Workout;
   practice: Practice;
@@ -41,6 +51,9 @@ export interface ContentOf {
   lineup: Lineup;
   raceStrategy: RaceStrategy;
   course: CourseNotes;
+  decision: Decision;
+  outcome: DecisionOutcome;
+  raceReport: RaceReport;
 }
 
 export type VersionState = 'draft' | 'validated' | 'inReview' | 'authorized' | 'scheduled' | 'published';
@@ -111,6 +124,9 @@ export function rulesFor<K extends RecordKind>(kind: K, content: ContentOf[K]): 
   if (kind === 'lineup') return validateLineup(content as Lineup, repository.list());
   if (kind === 'raceStrategy') return validateStrategy(content as RaceStrategy);
   if (kind === 'course') return validateCourse(content as CourseNotes);
+  if (kind === 'decision') return validateDecision(content as Decision);
+  if (kind === 'outcome') return validateOutcome(content as DecisionOutcome);
+  if (kind === 'raceReport') return validateRaceReport(content as RaceReport);
   return validateWorkout(content as Workout);
 }
 

@@ -45,6 +45,9 @@ export const KIND_LABELS: Record<PlanVersion['kind'], string> = {
   lineup: 'Lineup',
   raceStrategy: 'Race strategy',
   course: 'Course notes',
+  decision: 'Coaching decision',
+  outcome: 'Decision outcome',
+  raceReport: 'Race report',
 };
 
 function titleOf(v: PlanVersion): string {
@@ -56,6 +59,8 @@ function titleOf(v: PlanVersion): string {
     athleteName?: string;
   };
   if (c.athleteName) return `${c.competitionName} · ${c.athleteName}`;
+  const src = (v.content as { source?: { title?: string } }).source;
+  if (src?.title) return `Decision · ${src.title}`;
   if (c.competitionName)
     return c.division
       ? `${c.competitionName} · ${c.division === 'girls' ? 'Girls' : 'Boys'} XC`

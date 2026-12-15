@@ -33,7 +33,7 @@ export type PlannedDestinationId = Exclude<DestinationId, 'home' | 'athletes' | 
 
 export const PLANNED_WORKSPACES: Readonly<Record<PlannedDestinationId, readonly string[]>> = {
   practice: [],
-  intelligence: ['Training Response', 'Adaptation Review', 'Evidence Validation', 'Coaching Decision Center'],
+  intelligence: [],
   competition: [],
   operations: [
     'Team Operations',

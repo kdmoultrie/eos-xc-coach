@@ -4484,3 +4484,238 @@ footer a {
 .race-hero .race-counts {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
+/* ---------- Intelligence and post-race review (011-I) ---------- */
+.intel-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 14px;
+}
+.findings {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.finding {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: var(--radius-sm);
+}
+.finding-investigate,
+.finding-decisionRequired {
+  border-left-color: var(--warning);
+}
+.finding-positive {
+  border-left-color: var(--accent);
+}
+.finding-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.finding-title {
+  display: grid;
+}
+.finding-title small {
+  color: var(--muted);
+}
+.class-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.class-investigate,
+.class-decisionRequired {
+  box-shadow: inset 0 0 0 1px var(--warning);
+}
+.class-positive {
+  background: var(--accent-soft);
+}
+.evidence-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.evidence {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.evidence small {
+  color: var(--muted);
+}
+.limitations {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.response-session {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.oea {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.oea > div {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.oea small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.oea span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.decision-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.decision-head small {
+  color: var(--muted);
+}
+.disposition {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+.disposition legend {
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+.disposition button {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+}
+.disposition button small {
+  color: var(--muted);
+}
+.disposition button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.impact {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.link-secondary-plain {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.outcome-list {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.outcome-list > li {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.intervention {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.intervention li {
+  display: grid;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+}
+.intervention small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.attribution {
+  margin-left: 6px;
+}
+.outcome-form {
+  display: grid;
+  gap: 8px;
+}
+.outcome-list .secondary {
+  justify-self: start;
+  min-height: 44px;
+}
+.results-table tr.pb th {
+  color: var(--ink);
+}
+.results-table tr.pb td:nth-child(5) {
+  font-weight: 700;
+}
+small.behind {
+  color: var(--warning);
+}
+small.ahead {
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .oea {
+    grid-template-columns: 1fr;
+  }
+  .finding-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .finding-head .class-chip {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}

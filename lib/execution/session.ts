@@ -229,7 +229,7 @@ function groupOf(s: PracticeSession, athleteId: string): TrainingGroup {
   return r.group;
 }
 
-function executionOf(s: PracticeSession, athleteId: string): AthleteExecution {
+export function executionOf(s: PracticeSession, athleteId: string): AthleteExecution {
   return s.executions[athleteId] ?? { athleteId, group: groupOf(s, athleteId), results: [], adjustments: [] };
 }
 

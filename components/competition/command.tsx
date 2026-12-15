@@ -217,7 +217,7 @@ export function CompetitionCommand() {
         </Panel>
       </div>
 
-      <Panel title="Competition workspaces" icon={<Trophy size={18} />} detail="Release 011 in progress">
+      <Panel title="Competition workspaces" icon={<Trophy size={18} />} detail="Release 011">
         <ul className="workspaces">
           {COMPETITION_WORKSPACES.map((w, i) => (
             <li key={w.id} className={w.href ? 'ws-available' : 'ws-planned'}>

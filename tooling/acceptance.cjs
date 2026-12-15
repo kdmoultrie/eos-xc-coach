@@ -155,7 +155,12 @@ async function openDirectory(page) {
   await navItem(page, 'Competition').click();
   await page.waitForTimeout(600);
   check('N2-Competition', 0, 'Competition opens Competition Command (011-C.1)', /Competition Command/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
-  for (const d of ['Intelligence', 'Operations']) {
+  // Intelligence is live from 011-I (placeholder findings until the XC Intelligence platform is integrated).
+  await gotoHome(page);
+  await navItem(page, 'Intelligence').click();
+  await page.waitForTimeout(800);
+  check('N2-Intelligence', 0, 'Intelligence opens Coaching Intelligence (011-I)', /Coaching Intelligence/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
+  for (const d of ['Operations']) {
     await gotoHome(page);
     await navItem(page, d).click();
     await page.waitForTimeout(250);

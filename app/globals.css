@@ -3347,6 +3347,7 @@ footer a {
 
 /* ---------- Live timing, adjustment, components and closeout (009.3) ---------- */
 .timing .timer-face,
+.race-timing .timer-face,
 .recovery-face {
   display: grid;
   justify-items: center;
@@ -4268,4 +4269,218 @@ footer a {
   .ri-grid > .lineup-side {
     order: -1;
   }
+}
+
+/* ---------- Live Competition (011-C.3) ---------- */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+.hero-actions .link-primary,
+.hero-actions .link-secondary {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+.comp-hero .link-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border-color: #cbd8e4;
+  background: transparent;
+  color: #ffffff;
+}
+.race-hero .race-counts {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.race-hero .race-counts dt {
+  color: #cbd8e4;
+}
+.race-clock-small {
+  font-variant-numeric: tabular-nums;
+}
+.race-face b {
+  font-size: 56px;
+  letter-spacing: -0.01em;
+}
+.stop-clock {
+  min-height: 44px;
+}
+.checkpoint-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.checkpoint-tabs button {
+  display: grid;
+  justify-items: center;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.checkpoint-tabs button b {
+  font-size: 18px;
+}
+.checkpoint-tabs button small {
+  color: var(--muted);
+}
+.checkpoint-tabs button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.checkpoint-tabs button[aria-pressed='true'] small {
+  color: inherit;
+}
+.capture-list {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.capture-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.capture-list li.captured {
+  background: var(--accent-soft);
+}
+.capture-list li.out {
+  opacity: 0.75;
+}
+.capture-name {
+  display: grid;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.capture-name b {
+  font-size: 17px;
+}
+.capture-name small {
+  color: var(--muted);
+}
+.capture-btn {
+  min-height: 56px;
+  font-size: 17px;
+  font-weight: 750;
+}
+.capture-time {
+  min-height: 56px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.correct-form {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+.last-action {
+  font-weight: 650;
+}
+.brief-plan {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.brief-plan li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.brief-plan span {
+  display: grid;
+}
+.brief-plan small {
+  color: var(--muted);
+}
+.exec-table td.behind {
+  color: var(--warning);
+  font-weight: 650;
+}
+.exec-table td.ahead {
+  color: var(--accent-ink, var(--ink));
+  font-weight: 650;
+}
+.obs-log {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.obs-log li {
+  display: grid;
+  gap: 2px;
+  padding: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+}
+.obs-log small {
+  color: var(--muted);
+}
+.staff-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.staff-rows li {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+.staff-rows .primary {
+  min-height: 44px;
+}
+.live-comp .live-foot .secondary {
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .capture-list li {
+    grid-template-columns: minmax(0, 1fr) 112px;
+  }
+  .race-face b {
+    font-size: 48px;
+  }
+  .staff-rows li {
+    grid-template-columns: 1fr;
+  }
+}
+.live-comp > .save-status {
+  margin: 0;
+  color: var(--muted);
+}
+.race-hero .race-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

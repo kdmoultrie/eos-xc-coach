@@ -107,9 +107,14 @@ export function CompetitionCommand() {
           <b>{days < 0 ? 'Past' : days === 0 ? 'Today' : `${days} days`}</b>
           <small>from the review snapshot date ({longDate(SNAPSHOT_DATE)})</small>
         </div>
-        <Link className="primary big link-primary" href={`/competition/meet-preparation/${q}`}>
-          <ListChecks size={18} aria-hidden="true" /> Prepare meet
-        </Link>
+        <div className="hero-actions">
+          <Link className="primary big link-primary" href={`/competition/meet-preparation/${q}`}>
+            <ListChecks size={18} aria-hidden="true" /> Prepare meet
+          </Link>
+          <Link className="secondary big link-secondary" href={`/competition/live/${q}`}>
+            <Flag size={18} aria-hidden="true" /> Live Competition
+          </Link>
+        </div>
       </section>
 
       <div className="comp-controls">

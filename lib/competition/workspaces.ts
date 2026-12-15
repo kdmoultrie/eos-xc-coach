@@ -64,6 +64,11 @@ export const COMPETITION_WORKSPACES: readonly CompetitionWorkspace[] = [
     note: 'Championship preparation',
     href: '/competition/championship/',
   },
-  { id: 'live', name: 'Live Competition', note: 'Race-day execution', release: '011-C.3' },
+  {
+    id: 'live',
+    name: 'Live Competition',
+    note: 'Race-day check-in, timing and reconciliation',
+    href: '/competition/live/',
+  },
   { id: 'review', name: 'Post-Race Review', note: 'Performance evaluation and decisions', release: '011-I' },
 ];

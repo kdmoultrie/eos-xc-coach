@@ -22,8 +22,13 @@ export const OPERATIONS_GROUPS: readonly {
   {
     name: 'Team administration',
     areas: [
-      { id: 'registration', name: 'Registration & Compliance', pkg: 'TA-002' },
-      { id: 'clearance', name: 'Physicals & Clearance', pkg: 'TA-003' },
+      {
+        id: 'registration',
+        name: 'Registration & Compliance',
+        pkg: 'TA-002',
+        href: '/operations/registration/',
+      },
+      { id: 'clearance', name: 'Physicals & Clearance', pkg: 'TA-003', href: '/operations/clearance/' },
       { id: 'finance', name: 'Team Finance', pkg: 'TA-004' },
       { id: 'documents', name: 'Documents & Agreements', pkg: 'TA-013' },
     ],

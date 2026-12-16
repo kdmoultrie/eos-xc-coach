@@ -3,11 +3,15 @@
 // (equipment, travel, competitions and lineups), staff area responsibilities, acknowledgment that changes
 // nothing, an operations calendar and daily/weekly briefs drawn from the same priorities.
 import type { Division } from '../competition/competition';
+import { activeRestrictions, docState, renewal, type ClearanceBook } from './clearance';
 import type { EquipmentBook } from './equipment';
+import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
 
 // ---------- Context ----------
+
+const HEAD = 'coach-head';
 
 export type TeamContext = 'all' | Division;
 export const TEAM_LABEL: Readonly<Record<TeamContext, string>> = {
@@ -91,12 +95,12 @@ export interface HomeInput {
   readonly roster: readonly Athleteish[];
   readonly today: string;
   readonly team: TeamContext;
+  readonly registration?: RegistrationBook;
+  readonly clearance?: ClearanceBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
-  ['registration', 'Registration', 'TA-002'],
-  ['clearance', 'Athletic clearance', 'TA-003'],
-  ['compliance', 'Administrative compliance', 'TA-002'],
+  ['compliance', 'Administrative compliance', 'TA-013'],
   ['finance', 'Financial obligations', 'TA-004'],
   ['credentials', 'Staff credentials', 'TA-010'],
   ['facilities', 'Facility preparation', 'TA-011'],
@@ -125,7 +129,63 @@ export function readiness(x: HomeInput): Dimension[] {
     ['authorized', 'preparation', 'active', 'returned', 'reconciliation', 'closed'].includes(t.state),
   );
   const required = x.book.items.filter((i) => i.lifecycle === 'active' && i.inspectionRequired);
+  const regObs = x.registration
+    ? x.registration.obligations.filter(
+        (o) =>
+          ids.has(o.athleteId) &&
+          o.state !== 'notApplicable' &&
+          x.registration!.requirements.find((r) => r.id === o.requirementId)?.family !== 'travel',
+      )
+    : [];
+  const cleared = x.clearance
+    ? x.clearance.records.filter(
+        (c) =>
+          ids.has(c.athleteId) &&
+          docState(c, x.today) === 'verified' &&
+          !['pending', 'unknown', 'withdrawn'].includes(c.determination),
+      )
+    : [];
+  const linked: Dimension[] = [
+    x.registration
+      ? {
+          id: 'registration',
+          label: 'Registration',
+          verified: regObs.filter((o) => ['verified', 'waived'].includes(effective(o, x.today))).length,
+          applicable: regObs.length,
+          unit: 'obligations verified or waived',
+          rule: 'Applicable registration obligations for rostered athletes in this team context that are verified complete or waived by authorized exception. Expired evidence is not verified.',
+        }
+      : {
+          id: 'registration',
+          label: 'Registration',
+          planned: 'TA-002',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No registration records.',
+        },
+    x.clearance
+      ? {
+          id: 'clearance',
+          label: 'Athletic clearance',
+          verified: cleared.length,
+          applicable: roster.length,
+          unit: 'athletes with a verified physical and published status',
+          rule: 'Rostered athletes with verified, unexpired physical documentation and a published determination (restricted counts: it is published). Not a clearance decision.',
+        }
+      : {
+          id: 'clearance',
+          label: 'Athletic clearance',
+          planned: 'TA-003',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No clearance records.',
+        },
+  ];
   const built: Dimension[] = [
+    ...linked,
+
     {
       id: 'equipment',
       label: 'Equipment assignments',
@@ -173,8 +233,11 @@ export function readiness(x: HomeInput): Dimension[] {
 
 // ---------- Responsibilities ----------
 
-export type Area = 'equipment' | 'travel' | 'competition';
+export type Area = 'registration' | 'clearance' | 'equipment' | 'travel' | 'competition';
+export const AREAS: readonly Area[] = ['registration', 'clearance', 'equipment', 'travel', 'competition'];
 export const AREA_LABEL: Readonly<Record<Area, string>> = {
+  registration: 'Registration & Compliance',
+  clearance: 'Physicals & Clearance',
   equipment: 'Equipment & Inventory',
   travel: 'Travel & Logistics',
   competition: 'Competition preparation',
@@ -203,12 +266,26 @@ export function sampleHome(): HomeBook {
   return {
     id: 'home',
     assignments: [
+      { area: 'registration', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
       { area: 'travel', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'competition', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
     ],
     acks: {},
     checklist: {},
+  };
+}
+
+/** Adds any area missing from a home book saved before that area existed (owner: head coach). */
+export function normalizeHome(h: HomeBook): HomeBook {
+  const missing = AREAS.filter((a) => !h.assignments.some((x) => x.area === a));
+  if (!missing.length) return h;
+  const at = '2027-06-01T09:00:00.000Z';
+  const add = missing.map((area) => ({ area, owner: HEAD, status: 'accepted' as const, by: HEAD, at }));
+  return {
+    ...h,
+    assignments: [...add, ...h.assignments].sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area)),
   };
 }
 
@@ -289,8 +366,6 @@ export interface OpsPriority {
   readonly rule: string;
   readonly href: string;
 }
-
-const HEAD = 'coach-head';
 
 export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   const owner = (a: Area) => h.assignments.find((z) => z.area === a)?.owner ?? HEAD;
@@ -514,10 +589,161 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
         href: '/operations/travel/',
       });
   }
+  if (x.registration) out.push(...registrationPriorities(x, x.registration, owner('registration')));
+  if (x.clearance) out.push(...clearancePriorities(x, x.clearance, owner('clearance')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
   );
+}
+
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function registrationPriorities(x: HomeInput, b: RegistrationBook, own: string): OpsPriority[] {
+  const ids = new Set(x.roster.filter((a) => inTeam(x.team, a.group)).map((a) => a.id));
+  const st = b.obligations.filter((o) => ids.has(o.athleteId)).map((o) => effective(o, x.today));
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/registration/?tab=${tab}`;
+  const queue = reviewQueue(b).filter((o) => ids.has(o.athleteId)).length;
+  if (queue)
+    out.push({
+      id: 'reg-review',
+      level: 'verification',
+      area: 'registration',
+      title: `${plural(queue, 'registration record')} awaiting review`,
+      detail: 'Submitted evidence needs a disposition by the verification authority.',
+      owner: own,
+      due: null,
+      rule: 'Obligations in Submitted, Under review or Conflicting.',
+      href: href('review'),
+    });
+  const exc = exceptionQueue(b).filter((o) => ids.has(o.athleteId)).length;
+  if (exc)
+    out.push({
+      id: 'reg-exceptions',
+      level: 'dueSoon',
+      area: 'registration',
+      title: `${plural(exc, 'exception request')} awaiting a decision`,
+      detail: 'The requirement stays in force until decided.',
+      owner: HEAD,
+      due: null,
+      rule: 'An exception request without a decision. Only the head coach decides here.',
+      href: href('exceptions'),
+    });
+  const expired = st.filter((s) => s === 'expired').length;
+  if (expired)
+    out.push({
+      id: 'reg-expired',
+      level: 'dueSoon',
+      area: 'registration',
+      title: `${plural(expired, 'registration record')} expired`,
+      detail: 'Previously verified evidence is past its validity.',
+      owner: own,
+      due: null,
+      rule: 'Verified evidence whose validity ended before today reads Expired.',
+      href: href('matrix'),
+    });
+  const returned = st.filter((s) => s === 'returned').length;
+  const open =
+    st.filter((s) => s === 'notStarted' || s === 'inProgress' || s === 'unknown').length + returned;
+  const days = daysBetween(x.today, b.deadline);
+  if (open && days >= 0)
+    out.push({
+      id: 'reg-deadline',
+      level: days <= 30 ? 'dueSoon' : 'upcoming',
+      area: 'registration',
+      title: `${plural(open, 'registration obligation')} not yet submitted`,
+      detail: `Registration deadline ${b.deadline}, ${plural(days, 'day')} away${returned ? `; ${returned} returned for correction` : ''}.`,
+      owner: own,
+      due: b.deadline,
+      rule: 'Obligations not started, in progress, unknown or returned before the registration deadline: due soon within 30 days.',
+      href: href('matrix'),
+    });
+  return out;
+}
+
+/** Clearance priorities are counts only: athlete names stay inside Physicals & Clearance (delegated scope). */
+function clearancePriorities(x: HomeInput, b: ClearanceBook, own: string): OpsPriority[] {
+  const ids = new Set(x.roster.filter((a) => inTeam(x.team, a.group)).map((a) => a.id));
+  const recs = b.records.filter((c) => ids.has(c.athleteId));
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/clearance/?tab=${tab}`;
+  const expired = recs.filter((c) => docState(c, x.today) === 'expired').length;
+  if (expired)
+    out.push({
+      id: 'cl-expired',
+      level: 'immediate',
+      area: 'clearance',
+      title: `${plural(expired, 'physical')} expired`,
+      detail:
+        'Participation evidence is unresolved; the governing policy decides the effect. Not a medical decision.',
+      owner: own,
+      due: null,
+      rule: 'Verified physical documentation past its recorded expiration.',
+      href: href('renewals'),
+    });
+  const soon = recs.filter((c) => {
+    const r = renewal(c, x.today);
+    return docState(c, x.today) === 'verified' && r !== null && r.daysLeft >= 0 && r.daysLeft <= 30;
+  }).length;
+  if (soon)
+    out.push({
+      id: 'cl-expiring',
+      level: 'dueSoon',
+      area: 'clearance',
+      title: `${plural(soon, 'physical')} expiring within 30 days`,
+      detail: 'Renewal reminders do not renew a physical.',
+      owner: own,
+      due: null,
+      rule: 'Verified physicals whose recorded expiration is within 30 days.',
+      href: href('renewals'),
+    });
+  const missing = recs.filter((c) =>
+    ['notReceived', 'submitted', 'underReview', 'returned'].includes(c.doc),
+  ).length;
+  if (missing)
+    out.push({
+      id: 'cl-docs',
+      level: 'verification',
+      area: 'clearance',
+      title: `${plural(missing, 'athlete')} without verified physical documentation`,
+      detail: 'Not received, returned or awaiting verification.',
+      owner: own,
+      due: null,
+      rule: 'Physical documentation not verified. Missing is unresolved, never clear.',
+      href: href('matrix'),
+    });
+  const review = recs.filter((c) =>
+    activeRestrictions(c).some((r) => r.reviewOn !== null && r.reviewOn <= x.today),
+  ).length;
+  if (review)
+    out.push({
+      id: 'cl-review',
+      level: 'verification',
+      area: 'clearance',
+      title: `${plural(review, 'restriction')} past the scheduled review date`,
+      detail: 'Restrictions stay in force until the authority lifts them.',
+      owner: own,
+      due: null,
+      rule: 'Active restriction whose review date has passed. A review date never lifts a restriction.',
+      href: href('restrictions'),
+    });
+  const active = recs.filter((c) => activeRestrictions(c).length).length;
+  if (active)
+    out.push({
+      id: 'cl-restrictions',
+      level: 'informational',
+      area: 'clearance',
+      title: `${plural(active, 'athlete')} with published participation restrictions`,
+      detail: 'Shown on Live Practice attendance for coaches in scope.',
+      owner: own,
+      due: null,
+      rule: 'Athletes with at least one active published restriction.',
+      href: href('restrictions'),
+    });
+  return out;
 }
 
 // ---------- Calendar and briefs ----------

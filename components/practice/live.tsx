@@ -47,6 +47,14 @@ import {
 } from '../../lib/execution/session';
 import { elapsed, formatMs, formatSeconds, newTimer, start } from '../../lib/execution/timer';
 import { TRAINING_GROUPS, primaryOf } from '../../lib/planning/practice';
+import {
+  inScope,
+  participation,
+  participationNote,
+  PARTICIPATION_LABEL,
+  type Participation,
+} from '../../lib/operations/clearance';
+import { BrowserOperationsRepository } from '../../lib/operations/repository';
 import { SAMPLE_COACHES } from '../../lib/planning/seed';
 import { longDate, SNAPSHOT_DATE } from '../../lib/snapshot';
 import { Panel } from '../design';
@@ -141,6 +149,12 @@ function targetSeconds(e: PlannedEffort, pace: number | null | undefined): numbe
   return e.seconds;
 }
 
+interface ParticipationFlag {
+  readonly p: Participation;
+  readonly text: string;
+}
+const UNRESOLVED: ParticipationFlag = { p: 'unresolved', text: PARTICIPATION_LABEL.unresolved };
+
 export function LivePractice() {
   const { published, practice, session, commit, saved, repo } = useSession(SNAPSHOT_DATE);
   const [group, setGroup] = useState<TrainingGroup>('Girls G3');
@@ -152,6 +166,28 @@ export function LivePractice() {
   const [groupState, setGroupState] = useState<Partial<Record<TrainingGroup, GroupDraft>>>({});
   const actor = SAMPLE_COACHES.find((c) => c.id === actorId)!;
   const now = () => new Date().toISOString();
+  // TA-003 §12 pre-practice participation review: published status from Physicals & Clearance.
+  const [clearance, setClearance] = useState<Record<string, ParticipationFlag> | null>(null);
+  useEffect(() => {
+    let live = true;
+    new BrowserOperationsRepository()
+      .clearance()
+      .then((b) => {
+        if (!live) return;
+        const m: Record<string, ParticipationFlag> = {};
+        for (const c of b.records) {
+          m[c.athleteId] = {
+            p: participation(c, 'practice', SNAPSHOT_DATE),
+            text: participationNote(c, 'practice', SNAPSHOT_DATE),
+          };
+        }
+        setClearance(m);
+      })
+      .catch(() => setClearance(null));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const act = async (step: () => PracticeSession, ok: string) => {
     if (!session) return;
@@ -381,6 +417,7 @@ export function LivePractice() {
           session={session}
           ids={groupIds}
           group={group}
+          review={clearance && inScope(actor, group) ? (id: string) => clearance[id] ?? UNRESOLVED : null}
           onSet={(id, st) =>
             act(() => setAttendance(session, id, st, actor, now()), `${name(id)}: ${STATUS_LABELS[st]}.`)
           }
@@ -518,14 +555,17 @@ function Attendance({
   group,
   onSet,
   onBulk,
+  review,
 }: {
   session: PracticeSession;
   ids: string[];
   group: TrainingGroup;
   onSet: (id: string, s: AttendanceStatus) => void;
   onBulk: () => void;
+  review: ((id: string) => ParticipationFlag) | null;
 }) {
   const c = attendanceCounts(session, ids);
+  const flagged = review ? ids.filter((id) => review(id).p !== 'clear') : [];
   return (
     <Panel
       title={`${group} — Attendance`}
@@ -547,6 +587,14 @@ function Attendance({
           <dd>{c.unrecorded}</dd>
         </div>
       </dl>
+      <p className="participation-review" role="note">
+        {review === null
+          ? 'Participation review: clearance for this group is outside your delegated scope.'
+          : flagged.length
+            ? `Participation review: ${flagged.length} athlete${flagged.length === 1 ? '' : 's'} with a published limitation or unresolved clearance. Check before any affected prescription.`
+            : 'Participation review: no recorded restriction for this group.'}{' '}
+        <Link href="/operations/clearance/">Physicals &amp; Clearance</Link>
+      </p>
       <button type="button" className="primary" onClick={onBulk} disabled={c.unrecorded === 0}>
         <CheckCheck size={18} aria-hidden="true" /> Mark unrecorded athletes present
       </button>
@@ -572,6 +620,9 @@ function Attendance({
                     </option>
                   ))}
               </select>
+              {review && review(id).p !== 'clear' && (
+                <small className={`participation-flag ${review(id).p}`}>{review(id).text}</small>
+              )}
             </li>
           );
         })}

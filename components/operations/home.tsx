@@ -17,6 +17,7 @@ import {
   assign,
   brief,
   calculate,
+  normalizeHome,
   completion,
   operationsCalendar,
   opsPriorities,
@@ -29,7 +30,9 @@ import {
   type LineupState,
   type TeamContext,
 } from '../../lib/operations/home';
+import type { ClearanceBook } from '../../lib/operations/clearance';
 import type { EquipmentBook } from '../../lib/operations/equipment';
+import type { RegistrationBook } from '../../lib/operations/registration';
 import { RecordError } from '../../lib/operations/errors';
 import { BrowserOperationsRepository } from '../../lib/operations/repository';
 import type { Trip } from '../../lib/operations/travel';
@@ -49,6 +52,8 @@ export function OperationsHome() {
   const [book, setBook] = useState<EquipmentBook | null>(null);
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [home, setHome] = useState<HomeBook | null>(null);
+  const [registration, setRegistration] = useState<RegistrationBook | null>(null);
+  const [clearance, setClearance] = useState<ClearanceBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
@@ -61,7 +66,9 @@ export function OperationsHome() {
   const reload = useCallback(async () => {
     setBook(await repo.equipment());
     setTrips(await repo.trips());
-    setHome(await repo.home());
+    setHome(normalizeHome(await repo.home()));
+    setRegistration(await repo.registration());
+    setClearance(await repo.clearance());
   }, [repo]);
   useEffect(() => {
     void reload();
@@ -89,7 +96,7 @@ export function OperationsHome() {
         <p className="muted-note">{STORE_BLOCKED}</p>
       </OperationsLayout>
     );
-  if (!book || !trips || !home || season === undefined)
+  if (!book || !trips || !home || !registration || !clearance || season === undefined)
     return (
       <OperationsLayout current="home">
         <p>Loading operations records…</p>
@@ -104,6 +111,8 @@ export function OperationsHome() {
     roster: repository.list(),
     today: SNAPSHOT_DATE,
     team,
+    registration,
+    clearance,
   };
   const dims = readiness(input);
   const ps = opsPriorities(input, home);

@@ -1,4 +1,5 @@
-// EEF-011-O.1/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -15,7 +16,7 @@ const check = (id, name, pass, detail = '') => {
   console.log(`${pass ? 'PASS' : 'FAIL'} [${id}] ${name}${detail ? ' :: ' + detail : ''}`);
 };
 const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
-const DBS = ['eos-xc-planning', 'eos-xc-operations'];
+const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
 
 (async () => {
   const browser = await chromium.launch({
@@ -68,15 +69,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
   );
   check(
     'F2',
-    'Operations Home, Equipment and Travel are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 4 && /In Competition/.test(t),
+    'Six areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 6 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 11 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 9 &&
       /Planned · TA-014/.test(t) &&
-      /Planned · TA-002/.test(t),
+      /Planned · TA-004/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
   check(
@@ -100,7 +101,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 9 &&
+    (await page.locator('.readiness-grid > li.planned').count()) === 7 &&
       /Planned · TA-004/.test(await dim('Financial obligations').innerText()),
   );
   check(
@@ -604,6 +605,269 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
     'Review-only disclaimer present',
     /Nothing is booked, paid, tracked or sent/.test(await main()),
   );
+  const tripHref = page.url();
+
+  // ---------- Live Practice participation review (TA-003 §12) ----------
+  await go('practice/live/');
+  await page.getByRole('button', { name: 'Start Live Practice' }).click();
+  await page.waitForTimeout(900);
+  t = await page.locator('.attendance').innerText();
+  check(
+    'LP1',
+    'Attendance shows the participation review for the group in scope',
+    /Participation review: 2 athletes with a published limitation or unresolved clearance/.test(t),
+  );
+  check(
+    'LP2',
+    'Flags give the reason without clinical detail',
+    /Unresolved: physical expired/.test(t) && /Unresolved: physical not received/.test(t),
+  );
+  await page.getByRole('button', { name: /^Boys G4/ }).click();
+  await page.waitForTimeout(400);
+  check(
+    'LP3',
+    'Outside delegated scope the assistant coach sees no clearance',
+    /outside your delegated scope/.test(await page.locator('.attendance').innerText()),
+  );
+  await actAs('Head Coach');
+  await page.waitForTimeout(300);
+  t = await page.locator('.attendance').innerText();
+  check(
+    'LP4',
+    'Head coach sees the published limitation on attendance',
+    /Not authorized: No running or competition/.test(t),
+  );
+
+  // ---------- Registration & Compliance (TA-002) ----------
+  await go('operations/registration/');
+  const rows = page.locator('.compliance-matrix tbody tr');
+  const outstanding = await rows.count();
+  check('RG1', 'Matrix opens on athletes with outstanding requirements', outstanding > 0 && outstanding < 48);
+  await page.getByRole('button', { name: 'All athletes' }).click();
+  await page.waitForTimeout(200);
+  check(
+    'RG2',
+    'All athletes: 48 rows, one cell per obligation, "—" where a requirement does not apply',
+    (await rows.count()) === 48 && /—/.test(await page.locator('.compliance-matrix').innerText()),
+  );
+  check('RG3', 'No overall compliance label', /there is no overall compliance label/.test(await main()));
+  await go('operations/registration/?tab=athlete&athlete=avery');
+  t = await main();
+  check(
+    'RG4',
+    'Athlete profile: requirement states shown individually (Avery 3/5 verified)',
+    /Verified\s*3\/5/.test(t) && /Academic eligibility evidence/.test(t),
+  );
+  check(
+    'RG5',
+    'Six authorization domains judged separately; never an eligibility determination',
+    (await page.locator('.supp-rows li').count()) === 6 &&
+      /does not determine eligibility/.test(t) &&
+      /Participation evidence remains unresolved/.test(t),
+  );
+  await field('Athlete information confirmation exception reason').fill('Records held by previous school');
+  await page
+    .locator('.ob-list li', { hasText: 'Athlete information confirmation' })
+    .getByRole('button', { name: 'Request exception' })
+    .click();
+  await settle();
+  check(
+    'RG6',
+    'Exception requested; the requirement stays',
+    /Exception requested/.test(await msg()) && /Exception requested: Records held/.test(await main()),
+  );
+  await go('operations/registration/?tab=exceptions');
+  await actAs('Assistant Coach');
+  check(
+    'RG7',
+    'Only the head coach decides exceptions',
+    await page.getByRole('button', { name: 'Approve (waive)' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page.getByRole('button', { name: 'Approve (waive)' }).click();
+  await settle();
+  check('RG8', 'A decision needs a recorded basis', /basis/.test(await msg()));
+  await page.locator('.obs-log input').first().fill('Policy 4.2 transfer allowance');
+  await page.getByRole('button', { name: 'Approve (waive)' }).click();
+  await settle();
+  check('RG9', 'Approved exception waives the obligation', /obligation waived/.test(await msg()));
+  await go('operations/registration/?tab=athlete&athlete=avery');
+  check(
+    'RG10',
+    'Waived obligation keeps its requirement and decision',
+    /Waived\s*1/.test(await main()) && /Exception approved by Head Coach: Policy 4.2/.test(await main()),
+  );
+  await go('operations/registration/?tab=review');
+  const q0 = await page.locator('.obs-log > li').count();
+  await actAs('Assistant Coach');
+  check(
+    'RG11',
+    'Only the verification authority records a disposition',
+    await page.getByRole('button', { name: 'Verify', exact: true }).first().isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page.getByRole('button', { name: 'Return for correction' }).first().click();
+  await settle();
+  check('RG12', 'Return for correction needs a note', /correcting/.test(await msg()));
+  await page.getByRole('button', { name: 'Start review' }).first().click();
+  await settle();
+  await page.getByRole('button', { name: 'Verify', exact: true }).first().click();
+  await settle();
+  check(
+    'RG13',
+    'Verified item leaves the queue',
+    /Verified complete/.test(await msg()) && (await page.locator('.obs-log > li').count()) === q0 - 1,
+  );
+  check(
+    'RG14',
+    'No bulk verification; no documents held',
+    /Bulk verification is not offered/.test(await main()) &&
+      /Medical documents never come through this queue/.test(await main()),
+  );
+  await go('operations/registration/?tab=requirements');
+  const ruleCount = () => page.locator('.calc-result').innerText();
+  check(
+    'RG15',
+    'Applicability explorer: a new athlete has 6 applicable requirements',
+    /^6 applicable/.test(await ruleCount()),
+  );
+  await page.getByRole('button', { name: 'Transfer', exact: true }).click();
+  await page.locator('label.ack', { hasText: 'team trip' }).locator('input').click();
+  await page.waitForTimeout(200);
+  check(
+    'RG16',
+    'Transfer with a team trip: 7 applicable requirements',
+    /^7 applicable/.test(await ruleCount()),
+  );
+  check(
+    'RG17',
+    'Requirements are labeled fictional and configurable',
+    /not official school, association or legal requirements/.test(await main()),
+  );
+
+  // ---------- Physicals & Clearance (TA-003) ----------
+  await go('operations/clearance/');
+  const crow = page.locator('.compliance-matrix tbody tr');
+  check(
+    'CL1',
+    'Head coach matrix: 12 athletes need attention, practice and meet shown separately',
+    (await crow.count()) === 12 &&
+      /Practice/.test(await page.locator('.compliance-matrix thead').innerText()) &&
+      /Meet/.test(await page.locator('.compliance-matrix thead').innerText()),
+  );
+  check(
+    'CL2',
+    'Missing or expired evidence is Unresolved, never clear',
+    /Unresolved/.test(await page.locator('.compliance-matrix').innerText()) &&
+      /never clear/.test(await main()),
+  );
+  await actAs('Assistant Coach');
+  await page.getByRole('button', { name: 'All athletes' }).click();
+  await page.waitForTimeout(200);
+  t = await page.locator('.compliance-matrix').innerText();
+  check(
+    'CL3',
+    'Assistant coach sees only delegated groups',
+    /Delegated scope: Girls G3, Girls G4/.test(await main()) && !/Boys G/.test(t) && (await crow.count()) > 0,
+  );
+  await go('operations/clearance/?tab=athlete&athlete=demo-8');
+  await actAs('Assistant Coach');
+  await page.waitForTimeout(200);
+  check(
+    'CL4',
+    'A profile outside the delegated scope is not shown',
+    /outside your delegated scope/.test(await main()),
+  );
+  await actAs('Head Coach');
+  await page.waitForTimeout(300);
+  t = await main();
+  check(
+    'CL5',
+    'Profile shows published status and limitation only, no clinical detail',
+    /Published medical participation status: Restricted/.test(t) &&
+      /No running or competition/.test(t) &&
+      /never held here/.test(t),
+  );
+  const restr = page.locator('.obs-log li', { hasText: 'No running or competition' });
+  await restr
+    .locator('label.field', { hasText: 'Lifting authority' })
+    .locator('input')
+    .fill('Sports medicine (fictional)');
+  await restr.getByRole('button', { name: 'Record lift' }).click();
+  await settle();
+  check('CL6', 'A lift needs the authority and its reference', /reference/.test(await msg()));
+  await restr.locator('label.field', { hasText: 'Lift reference' }).locator('input').fill('SM-2027-114');
+  await restr.getByRole('button', { name: 'Record lift' }).click();
+  await settle();
+  check(
+    'CL7',
+    'Lift recorded; the restriction is kept in history; scope stays until a new determination',
+    /lifted by the authority/.test(await msg()) &&
+      /Restriction lifted/.test(await page.locator('.asset-history').innerText()) &&
+      /Not authorized/.test(await page.locator('.dosage').innerText()),
+  );
+  await go('operations/clearance/?tab=athlete&athlete=demo-3');
+  await page.getByRole('button', { name: 'Record documentation submitted' }).click();
+  await settle();
+  await field('Examining authority').fill('Northside clinic (fictional)');
+  await page.getByRole('button', { name: /Verify physical/ }).click();
+  await settle();
+  check('CL8', 'Verification needs the authority and its reference', /reference/.test(await msg()));
+  await field('Authority reference').fill('PE-7781');
+  await actAs('Assistant Coach');
+  await page.waitForTimeout(200);
+  await actAs('Head Coach');
+  await field('Examining authority').fill('Northside clinic (fictional)');
+  await field('Authority reference').fill('PE-7781');
+  await page.getByRole('button', { name: /Verify physical/ }).click();
+  await settle();
+  t = await main();
+  check(
+    'CL9',
+    'Physical verified with the authority’s expiration; previous one superseded',
+    /superseded/.test(await msg()) && /Physical verified \(expires 2028-07-12\)/.test(t),
+  );
+  check(
+    'CL10',
+    'The expiration cannot be edited after verification',
+    (await page.getByLabel('Expiration as recorded by the authority').count()) === 0,
+  );
+  await go('operations/clearance/?tab=renewals');
+  check(
+    'CL11',
+    'Renewal calculator: 19 days, 45-day reminder on 2027-06-17',
+    /19 days until expiration · reminder on 2027-06-17/.test(await page.locator('.calc-result').innerText()),
+  );
+  check(
+    'CL12',
+    'Renewals list expired and expiring physicals',
+    /expired \d+ days ago/.test(await main()) &&
+      /30-day window/.test(await main()) &&
+      /does not renew a physical/.test(await main()),
+  );
+  await go('operations/clearance/?tab=restrictions');
+  check(
+    'CL13',
+    'Restriction cards: review dates do not lift restrictions',
+    (await page.locator('.restriction-cards > li').count()) === 3 &&
+      /Review dates do not lift restrictions/.test(await main()),
+  );
+  await go('operations/clearance/?tab=access');
+  check(
+    'CL14',
+    'Access: clinical diagnosis and documents are not held; no clearance issuance',
+    /Clinical diagnosis\s*Not held/.test(await main()) &&
+      /Medical clearance issuance\s*No/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'CL15',
+    'Operations Home now counts registration and clearance, without athlete names',
+    /physicals? expired|physical expired/.test(t) &&
+      /registration records? awaiting review/.test(t) &&
+      !/Riley Hayes|Ava Ellis/.test(await page.locator('.ops-board').innerText()),
+  );
 
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
@@ -615,8 +879,18 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
     ['operations/equipment/?tab=count', 'eq-count', '.ops-main .panel'],
     ['operations/equipment/?tab=replacement', 'eq-replacement', '.panel'],
     ['operations/travel/', 'travel', '.priority-row'],
+    ['operations/registration/', 'reg-matrix', '.compliance-matrix'],
+    ['operations/registration/?tab=athlete&athlete=avery', 'reg-athlete', '.ob-list'],
+    ['operations/registration/?tab=review', 'reg-review', '.ops-main .panel'],
+    ['operations/registration/?tab=exceptions', 'reg-exceptions', '.ops-main .panel'],
+    ['operations/registration/?tab=requirements', 'reg-requirements', '.calc-result'],
+    ['operations/clearance/', 'cl-matrix', '.compliance-matrix'],
+    ['operations/clearance/?tab=athlete&athlete=demo-8', 'cl-athlete', '.asset-history'],
+    ['operations/clearance/?tab=renewals', 'cl-renewals', '.calc-result'],
+    ['operations/clearance/?tab=restrictions', 'cl-restrictions', '.ops-main .panel'],
+    ['operations/clearance/?tab=access', 'cl-access', '.ops-main .panel'],
   ];
-  const tripUrl = new URL(page.url());
+  const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');
   const tripPath = tripUrl.pathname.replace(/^\//, '') + tripUrl.search;
   for (const tab of [

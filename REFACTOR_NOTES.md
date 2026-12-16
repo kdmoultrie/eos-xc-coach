@@ -259,3 +259,48 @@ starts without the missing Package 06 register and training content (those works
   - Operations acceptance 140/140, including Home checks and the axe/overflow/44 px sweep at 390/1440 light/dark.
   - Regression: 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Live Practice 67/67, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - **Rollback:** not merged; `main` stays at 7a597ad.
+
+## 011-O.2 — Registration & Compliance (TA-002), Physicals & Clearance (TA-003) — review build on branch `011-ops`
+
+### Registration & Compliance
+
+- Page: `/operations/registration/`; logic in `lib/operations/registration.ts`.
+- **Requirements:** 8 fictional, configurable requirements. Each records its identity, version, family, source, applicability (new, returning or transfer athlete; guardian-policy and team-trip flags), evidence, verification authority, deadline, validity and consequence.
+- **Obligations:** one per athlete per applicable requirement. Each is in one of 11 independent states and is never collapsed into an overall compliance label. Verified evidence past its validity reads Expired.
+- **Workspaces:**
+  - Team compliance matrix with filters.
+  - Athlete profile with progress recording.
+  - Six authorization domains, judged separately, with "Not held in EOS" where EOS has no data. EOS never determines eligibility.
+  - Review queue: start review, verify, return or mark conflicting. Only the head coach records a disposition (a stand-in for the verification authority); a note is required to return. No bulk verification and no documents.
+  - Exceptions: a reason is required. The head coach decides with a recorded basis. Approval waives the obligation and keeps the requirement.
+  - Requirement library and applicability explorer.
+
+### Physicals & Clearance
+
+- Page: `/operations/clearance/`; logic in `lib/operations/clearance.ts`.
+- **What is held:** published participation status only. No diagnosis, clinical detail or document.
+- **Independent domains:** documentation, determination, evidence quality, practice and competition scope, restrictions.
+- **Participation:** missing, submitted, expired, stale or pending evidence is Unresolved, never clear. Running-prohibited and competition restrictions read Not authorized.
+- **Physicals:**
+  - Verified only from submitted documentation, with the authority and its reference.
+  - The expiration recorded by the authority cannot be edited, only superseded by a new physical.
+  - Renewal windows are 90/60/45/30/14/7 days; the calculator does date arithmetic only.
+- **Restrictions:** recorded as published by the authority. They are lifted only with an authority and a reference; a review date never lifts one. Lifted restrictions are kept.
+- **Delegated scope:** assistant coaches see clearance only for their groups (Girls G3/G4).
+
+### Changes elsewhere
+
+- **Live Practice:** attendance now shows a pre-practice participation review (TA-003 §12) for coaches in scope. Each flag gives a reason without clinical detail (for example "Unresolved: physical expired" or "Not authorized: No running or competition"). Outside the coach's scope it states that instead. Flag text stays in body ink colour, so excused rows keep their contrast.
+- **Operations Home:**
+  - Registration and Athletic clearance are now connected readiness dimensions. Administrative compliance now maps to TA-013.
+  - Registration priorities: review queue, exceptions, expired, open obligations before the deadline.
+  - Clearance priorities: expired, expiring within 30 days, unverified documentation, restriction review dates passed, active restrictions. These are counts only, with no athlete names.
+  - Areas Registration and Clearance are added to staff responsibilities; older saved home books are normalized.
+- Operations frame: 6 areas built, 9 planned.
+
+### Evidence and rollback
+
+- Gates all pass (unit 156/156).
+- Operations acceptance 216/216, including the axe/overflow/44 px sweep on 10 new screens at 390 and 1440 px in light and dark.
+- Regression: Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 7a597ad.

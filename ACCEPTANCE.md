@@ -60,3 +60,19 @@ Accepted by the founder on 15 Dec 2026 after review of the live Netlify site (ma
 - Founder rulings recorded in the 009/011 plan doc: build order 009 → 011-C → 011-I (release 010 later); keep current sample paces (Girls G3 5:45/mi); use the UX-008 meets (weeks 13, 15, 18, 20, 22, 23); merge only after all additions were built. Training Intelligence uses placeholders; the live XC Intelligence platform (Supabase/Netlify) is not integrated.
 - Evidence at acceptance: gates pass; unit 124/124; Intelligence 43/43; Live Competition 57/57; Competition 96/96; Live Practice 67/67; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
 - Open: Purposes for five meets not recorded; qualification status fixed at Unconfirmed; multi-device sync and official results await release 012; no field test of race-day timing yet.
+
+## Release 011-O — Operations O.1 to O.4 (TA-001 to TA-006), merged
+
+Merged to main (a09940a) on 16 Dec 2026 on the founder's decision "Merge O.1 to O.4 now".
+
+- Slices: 011-O.4 Operations frame, Equipment & Inventory (TA-005), Travel & Logistics (TA-006); 011-O.1 Operations Home (TA-001); 011-O.2 Registration & Compliance (TA-002), Physicals & Clearance (TA-003) with the Live Practice participation review; 011-O.3 Team Finance (TA-004).
+- Founder rulings (Operations plan doc): review build with fictional, browser-only records; TA-007 extends Competition; global mobile bar kept with an Operations area menu; proceed through O.1 to O.3.
+- Evidence at merge: gates pass; unit 166/166; Operations 268/268; Live Practice 67/67; 007R 59/59; Intelligence 43/43; Live Competition 57/57; Competition 96/96; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
+- Not yet recorded: a separate founder acceptance after reviewing the live site.
+
+### Rulings for TA-007 to TA-014 (16 Dec 2026)
+
+- Approved for a review build on the same terms, in this order: TA-010, TA-011, TA-007, TA-008, TA-009, TA-013, TA-012, TA-014.
+- Coach and staff side only; family actions are placeholders; nothing is sent, signed or verified outside the app.
+- Cross country only for TA-007 and TA-008.
+- Built on a fresh branch; merged after acceptance.

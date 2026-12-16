@@ -5,6 +5,7 @@ import { sampleClearance, type ClearanceBook } from './clearance';
 import { sampleFinance, type FinanceBook } from './finance';
 import { sampleHome, type HomeBook } from './home';
 import { sampleRegistration, type RegistrationBook } from './registration';
+import { sampleStaff, type StaffBook } from './staff';
 import { sampleEquipment } from './seed';
 import type { Trip } from './travel';
 
@@ -19,6 +20,8 @@ export interface OperationsRepository {
   saveClearance(b: ClearanceBook): Promise<void>;
   finance(): Promise<FinanceBook>;
   saveFinance(b: FinanceBook): Promise<void>;
+  staff(): Promise<StaffBook>;
+  saveStaff(b: StaffBook): Promise<void>;
   trips(): Promise<Trip[]>;
   trip(id: string): Promise<Trip | undefined>;
   saveTrip(t: Trip): Promise<void>;
@@ -45,6 +48,13 @@ export class MemoryOperationsRepository implements OperationsRepository {
   }
   async saveFinance(b: FinanceBook) {
     this.fin = b;
+  }
+  private st: StaffBook = sampleStaff();
+  async staff() {
+    return this.st;
+  }
+  async saveStaff(b: StaffBook) {
+    this.st = b;
   }
   async saveClearance(b: ClearanceBook) {
     this.cl = b;
@@ -139,6 +149,12 @@ export class BrowserOperationsRepository implements OperationsRepository {
     return this.book<FinanceBook>('finance', () => sampleFinance(roster.list()));
   }
   saveFinance(b: FinanceBook) {
+    return this.putBook(b);
+  }
+  staff() {
+    return this.book<StaffBook>('staff', sampleStaff);
+  }
+  saveStaff(b: StaffBook) {
     return this.putBook(b);
   }
   async home() {

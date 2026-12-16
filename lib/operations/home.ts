@@ -7,6 +7,8 @@ import { activeRestrictions, docState, renewal, type ClearanceBook } from './cle
 import type { EquipmentBook } from './equipment';
 import { CATEGORIES, CATEGORY_LABEL, account, position, type FinanceBook } from './finance';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
+import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
+import { TRAINING_GROUPS } from '../planning/practice';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
 
@@ -99,11 +101,11 @@ export interface HomeInput {
   readonly registration?: RegistrationBook;
   readonly clearance?: ClearanceBook;
   readonly finance?: FinanceBook;
+  readonly staff?: StaffBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
   ['compliance', 'Administrative compliance', 'TA-013'],
-  ['credentials', 'Staff credentials', 'TA-010'],
   ['facilities', 'Facility preparation', 'TA-011'],
   ['volunteers', 'Volunteer coverage', 'TA-009'],
   ['communications', 'Required communications', 'TA-012'],
@@ -205,6 +207,29 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No finance records.',
         },
   );
+  const staffReqs = x.staff
+    ? x.staff.members.filter((m) => m.relationship === 'active').flatMap((m) => qualification(m, x.today))
+    : [];
+  linked.push(
+    x.staff
+      ? {
+          id: 'credentials',
+          label: 'Staff credentials',
+          verified: staffReqs.filter((r) => r.ok).length,
+          applicable: staffReqs.length,
+          unit: 'role requirements satisfied',
+          rule: 'For each active staff member, each requirement of their role met by a verified credential that is current. Unknown validity is not current. Not a judgment of the person.',
+        }
+      : {
+          id: 'credentials',
+          label: 'Staff credentials',
+          planned: 'TA-010',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No staff records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -255,11 +280,13 @@ export function readiness(x: HomeInput): Dimension[] {
 
 // ---------- Responsibilities ----------
 
-export type Area = 'registration' | 'clearance' | 'finance' | 'equipment' | 'travel' | 'competition';
+export type Area =
+  'registration' | 'clearance' | 'finance' | 'staff' | 'equipment' | 'travel' | 'competition';
 export const AREAS: readonly Area[] = [
   'registration',
   'clearance',
   'finance',
+  'staff',
   'equipment',
   'travel',
   'competition',
@@ -268,6 +295,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   registration: 'Registration & Compliance',
   clearance: 'Physicals & Clearance',
   finance: 'Team Finance',
+  staff: 'Staff & Credentials',
   equipment: 'Equipment & Inventory',
   travel: 'Travel & Logistics',
   competition: 'Competition preparation',
@@ -299,6 +327,7 @@ export function sampleHome(): HomeBook {
       { area: 'registration', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
       { area: 'travel', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'competition', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
@@ -623,6 +652,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.registration) out.push(...registrationPriorities(x, x.registration, owner('registration')));
   if (x.clearance) out.push(...clearancePriorities(x, x.clearance, owner('clearance')));
   if (x.finance) out.push(...financePriorities(x, x.finance, owner('finance')));
+  if (x.staff) out.push(...staffPriorities(x, x.staff, owner('staff')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -917,5 +947,88 @@ function financePriorities(x: HomeInput, b: FinanceBook, own: string): OpsPriori
         href: href('fees'),
       });
   }
+  return out;
+}
+
+/** Staff priorities. Screening appears as a count only; it is restricted to the head coach. */
+function staffPriorities(x: HomeInput, b: StaffBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/staff/?tab=${tab}`;
+  const active = b.members.filter((m) => m.relationship === 'active');
+  const required = active.flatMap((m) =>
+    m.credentials.filter((c) => REQUIREMENTS[m.role].includes(c.category)).map((c) => ({ m, c })),
+  );
+  for (const { m, c } of required) {
+    const v = validity(c, x.today);
+    if (v === 'expired')
+      out.push({
+        id: `staff-exp-${c.id}`,
+        level: 'immediate',
+        area: 'staff',
+        title: `${m.name}: ${c.name} expired`,
+        detail: 'A role requirement is no longer met by a current credential.',
+        owner: own,
+        due: c.expires,
+        rule: 'A credential required for the person’s role past its recorded expiration.',
+        href: `/operations/staff/?tab=registry&staff=${m.id}`,
+      });
+    else if (v === 'approaching' && c.expires && daysBetween(x.today, c.expires) <= 30)
+      out.push({
+        id: `staff-soon-${c.id}`,
+        level: 'dueSoon',
+        area: 'staff',
+        title: `${m.name}: ${c.name} expires ${c.expires}`,
+        detail: 'A renewal application does not extend the old credential.',
+        owner: own,
+        due: c.expires,
+        rule: 'A required credential expiring within 30 days.',
+        href: href('credentials'),
+      });
+  }
+  const unreviewed = active
+    .flatMap((m) => m.credentials)
+    .filter((c) => c.verification === 'unreviewed').length;
+  if (unreviewed)
+    out.push({
+      id: 'staff-verify',
+      level: 'verification',
+      area: 'staff',
+      title: `${plural(unreviewed, 'credential')} awaiting verification`,
+      detail: 'Submitted evidence is not verified until a source is checked.',
+      owner: HEAD,
+      due: null,
+      rule: 'Credentials with evidence submitted and no verification disposition.',
+      href: href('credentials'),
+    });
+  const screen = active.filter(
+    (m) =>
+      REQUIREMENTS[m.role].includes('safeguarding') &&
+      ['notOnFile', 'pending', 'reviewDue'].includes(m.screening.state),
+  ).length;
+  if (screen)
+    out.push({
+      id: 'staff-screening',
+      level: 'verification',
+      area: 'staff',
+      title: `${plural(screen, 'staff screening disposition')} not current`,
+      detail: 'Restricted: details are in Staff & Credentials for the head coach.',
+      owner: HEAD,
+      due: null,
+      rule: 'Roles with a safeguarding requirement whose screening is not on file, pending or due for review.',
+      href: href('command'),
+    });
+  const noBackup = coverage(b, x.roster, TRAINING_GROUPS, 15).filter((c) => !c.backups.length).length;
+  if (noBackup)
+    out.push({
+      id: 'staff-continuity',
+      level: 'recommended',
+      area: 'staff',
+      title: `${plural(noBackup, 'training group')} without a named backup coach`,
+      detail: 'Continuity planning for absences.',
+      owner: own,
+      due: null,
+      rule: 'Training groups where no active staff member is named as backup.',
+      href: href('coverage'),
+    });
   return out;
 }

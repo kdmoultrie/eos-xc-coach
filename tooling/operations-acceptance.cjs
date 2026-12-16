@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -69,13 +69,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Seven areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 7 && /In Competition/.test(t),
+    'Eight areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 8 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 8 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 7 &&
       /Planned · TA-014/.test(t) &&
       /Planned · TA-013/.test(t),
   );
@@ -101,8 +101,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 6 &&
-      /Planned · TA-010/.test(await dim('Staff credentials').innerText()),
+    (await page.locator('.readiness-grid > li.planned').count()) === 5 &&
+      /Planned · TA-011/.test(await dim('Facility preparation').innerText()),
   );
   check(
     'H4',
@@ -1060,6 +1060,186 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       /Team Finance/.test(await page.locator('.supp-rows').first().innerText()),
   );
 
+  // ---------- Staff & Credentials (TA-010) ----------
+  await go('operations/staff/');
+  t = await main();
+  check(
+    'ST1',
+    'Command center: independent dimensions, no suitability score',
+    (await page.locator('.readiness-grid > li').count()) === 8 && /Never combined into a suitability/.test(t),
+  );
+  check(
+    'ST2',
+    'Qualification gaps name the record, not a judgment',
+    /Validity expired/.test(t) && /not a judgment of the person/.test(t),
+  );
+  await go('operations/staff/?tab=registry&staff=st-ortiz');
+  t = await main();
+  check(
+    'ST3',
+    'Profile keeps the seven dimensions apart',
+    [
+      'Professional identity',
+      'Organizational relationship',
+      'Engagement',
+      'Qualifications',
+      'Assigned responsibility',
+      'Delegated authority',
+      'System permissions',
+    ].every((k) => t.includes(k)),
+  );
+  check('ST4', 'Unreviewed evidence is not verified', /Unreviewed · Current/.test(t));
+  await actAs('Assistant Coach');
+  check(
+    'ST5',
+    'Screening is restricted to the head coach',
+    /restricted to the head coach/.test(await main()) &&
+      (await page.getByRole('button', { name: 'Record disposition' }).count()) === 0,
+  );
+  check(
+    'ST6',
+    'Only the head coach assigns responsibilities',
+    await page.getByRole('button', { name: /Save responsibilities/ }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page
+    .locator('fieldset', { hasText: 'Backup for' })
+    .locator('label.ack', { hasText: 'Boys G1' })
+    .locator('input')
+    .click();
+  await page.getByRole('button', { name: 'Save responsibilities' }).click();
+  await settle();
+  check(
+    'ST7',
+    'Backup assignment saved',
+    /Responsibilities saved/.test(await msg()) && /Backup for\s*Boys G1/.test(await main()),
+  );
+  await go('operations/staff/?tab=credentials');
+  const vq = page.locator('.obs-log li', { hasText: 'Youth protection course — Jamie Ortiz' });
+  await vq.getByRole('button', { name: 'Verify', exact: true }).click();
+  await settle();
+  check('ST8', 'Verification needs the source checked', /source/.test(await msg()));
+  await vq.locator('input').fill('Provider registry lookup (fictional)');
+  await vq.getByRole('button', { name: 'Verify', exact: true }).click();
+  await settle();
+  check(
+    'ST9',
+    'Verification recorded and leaves the queue',
+    /Verification recorded/.test(await msg()) && (await vq.count()) === 0,
+  );
+  await page.getByLabel('CPR/AED and first aid — Assistant Coach renewal').selectOption('confirmed');
+  await settle();
+  check(
+    'ST10',
+    'A renewal step does not extend validity',
+    /validity is unchanged/.test(await msg()) &&
+      /Expired/.test(
+        await page
+          .locator('.supp-rows li', { hasText: 'CPR/AED and first aid — Assistant Coach' })
+          .innerText(),
+      ),
+  );
+  check(
+    'ST11',
+    'No expiration and no recorded rule reads Unknown',
+    /No expiration and no recorded no-expiry rule/.test(await main()),
+  );
+  await field('Staff member').selectOption('st-fox');
+  await field('Category').selectOption('safeguarding');
+  await field('Credential name').fill('Youth protection course');
+  await field('Issuer').fill('Safeguarding provider (fictional)');
+  await page.getByRole('button', { name: 'Record evidence' }).click();
+  await settle();
+  check(
+    'ST12',
+    'New evidence is submitted and awaits verification',
+    /awaits verification/.test(await msg()) &&
+      (await page.locator('.obs-log li', { hasText: 'Lena Fox' }).count()) === 1,
+  );
+  await go('operations/staff/?tab=qualifications');
+  t = await page.locator('.compliance-matrix').innerText();
+  check(
+    'ST13',
+    'Qualification matrix: Ortiz now satisfied; Assistant Coach emergency still expired',
+    /Jamie Ortiz[\s\S]*?Satisfied\s*—\s*Satisfied/.test(t) && /Validity expired/.test(t),
+  );
+  await go('operations/staff/?tab=coverage');
+  t = await main();
+  check(
+    'ST14',
+    'Coverage: 48 athletes across 8 groups; ratio is a planning scenario',
+    (await page.locator('.ops-main table tbody tr').count()) === 8 &&
+      /not a verified safe supervision standard/.test(t),
+  );
+  check(
+    'ST15',
+    'Concurrent load: head coach supervises 24 athletes at once',
+    /Head Coach[\s\S]*?24 athletes · above 15/.test(t),
+  );
+  check(
+    'ST16',
+    'Conflict checker: 16:00 for 90 minutes overlaps 15:00–17:00',
+    /Proposed 16:00–17:30 · Conflict/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await field('Proposed start').fill('17:15');
+  await field('Duration (min)').fill('60');
+  await page.waitForTimeout(150);
+  check(
+    'ST17',
+    'Less than the transition allowance is flagged',
+    /Insufficient transition time/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await go('operations/staff/?tab=delegations');
+  await page.getByRole('button', { name: 'Record delegation' }).click();
+  await settle();
+  check('ST18', 'A delegation needs a purpose', /purpose/.test(await msg()));
+  await field('Recipient').selectOption('coach-asst');
+  await field('Purpose').fill('Practice cover while at clinic');
+  await page.getByRole('button', { name: 'Record delegation' }).click();
+  await settle();
+  check(
+    'ST19',
+    'Practice supervision needs a current emergency credential',
+    /emergency preparation credential/.test(await msg()),
+  );
+  await field('Recipient').selectOption('st-ortiz');
+  await page.getByRole('button', { name: 'Record delegation' }).click();
+  await settle();
+  check(
+    'ST20',
+    'Delegation recorded and scheduled',
+    /Delegation recorded/.test(await msg()) &&
+      /Practice supervision → Jamie Ortiz[\s\S]*scheduled/.test(await main()),
+  );
+  check(
+    'ST21',
+    'Reserved authority is never delegable',
+    /Never delegable through EOS: Trip authorization/.test(await main()),
+  );
+  const dl = page.locator('.obs-log li', { hasText: 'Race-day timing' });
+  await dl.getByRole('button', { name: 'Revoke' }).click();
+  await settle();
+  check('ST22', 'Revoking needs a reason', /reason/.test(await msg()));
+  await dl.locator('input').fill('Time trials finished');
+  await dl.getByRole('button', { name: 'Revoke' }).click();
+  await settle();
+  check('ST23', 'Revoked delegation stays in history', /revoked: Time trials finished/.test(await main()));
+  await go('operations/staff/?tab=access');
+  check(
+    'ST24',
+    'Access: screening reports never held',
+    /Screening reports and criminal-history details\s*Never held/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'ST25',
+    'Operations Home: Staff credentials connected; screening as a count only',
+    !/Staff credentials\s*Not connected/.test(t) &&
+      /screening dispositions? not current/.test(t) &&
+      !/Jamie Ortiz|Lena Fox/.test(await page.locator('.ops-board li', { hasText: 'screening' }).innerText()),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -1087,6 +1267,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/finance/?tab=revenue', 'fin-revenue', '.money-table'],
     ['operations/finance/?tab=forecast', 'fin-forecast', '.forecast-result'],
     ['operations/finance/?tab=access', 'fin-access', '.ops-main .panel'],
+    ['operations/staff/', 'st-command', '.readiness-grid'],
+    ['operations/staff/?tab=registry&staff=st-ortiz', 'st-registry', '.group-picks'],
+    ['operations/staff/?tab=credentials', 'st-credentials', '.ops-main .panel'],
+    ['operations/staff/?tab=qualifications', 'st-qualifications', '.compliance-matrix'],
+    ['operations/staff/?tab=coverage', 'st-coverage', '.avail-banner'],
+    ['operations/staff/?tab=delegations', 'st-delegations', '.obs-log'],
+    ['operations/staff/?tab=access', 'st-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

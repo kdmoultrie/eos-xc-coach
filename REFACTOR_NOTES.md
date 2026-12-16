@@ -340,3 +340,35 @@ starts without the missing Package 06 register and training content (those works
 - **Fix:** checkbox labels now wrap (the reconciliation label overflowed); the acknowledgment labels on the priority board stay unwrapped.
 - Evidence: gates all pass (unit 166/166); operations acceptance 268/268 (finance checks plus the axe/overflow/44 px sweep on the 7 finance screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 7a597ad. The approved Operations plan (011-O.1 to O.4, TA-001 to TA-006) is complete on this branch.
+
+## 011-TA.1 — Staff & Credential Management (TA-010) — review build on branch `011-ta`
+
+- **Staff & Credentials** (`/operations/staff/`, `lib/operations/staff.ts`). Seven fictional staff: Head Coach, Assistant Coach, a volunteer coach, a strength coach (contractor), an external athletic trainer, a team administrator and a pending district driver.
+- **Professional profile:** keeps TA-010's seven dimensions apart (identity, relationship, engagement, qualifications, responsibility, delegated authority, system permissions). There is no suitability or readiness score.
+- **Credentials:**
+  - Evidence, verification and validity are kept separate. Validity is Current, Approaching (60 days), Expired or Unknown.
+  - No expiration means Unknown unless a no-expiry rule is recorded with its reference.
+  - Verification needs the source that was checked. Nobody verifies their own credential, and only the head coach records verification here.
+  - Renewal steps never extend validity.
+- **Role qualification matrix:** fictional, configurable requirements. A requirement is satisfied only by a verified, current credential.
+- **Screening:** disposition, authority and review date only, visible to the head coach only. No reports or details are held, and EOS makes no suitability decision.
+- **Responsibilities:** groups supervised and backup coverage, assigned by the head coach only. Roles that don't supervise are refused.
+- **Practice coverage:**
+  - Per-group ratio against a planning target, which is stated as a scenario, not a safety standard.
+  - Concurrent load per coach (the head coach supervises 24 athletes at once).
+  - A conflict checker with a transition allowance.
+- **Delegations:**
+  - Head coach only, never to oneself, only to active staff, at most 30 days.
+  - Practice supervision needs a current, verified emergency-preparation credential.
+  - Reserved authority can't be delegated (trip, lineup, hold release, finance, clinical).
+  - A revocation needs a reason and is kept in the history.
+- **Onboarding checklist.**
+- **Access table.**
+- **Operations Home:**
+  - Staff credentials is now a connected readiness dimension.
+  - Staff priorities: expired or expiring required credentials, credentials awaiting verification, screening not current (a count only, with no names), groups without a backup.
+  - Staff area added to responsibilities.
+- **Operations frame:** 8 areas built, 7 planned. "Staff Management" is renamed "Staff & Credentials".
+- **Fix:** priority rows now wrap on phones.
+- Evidence: gates all pass (unit 174/174); operations acceptance 321/321 (staff checks plus the axe/overflow/44 px sweep on 7 staff screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

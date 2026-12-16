@@ -37,7 +37,7 @@ export const OPERATIONS_GROUPS: readonly {
     name: 'Team resources',
     areas: [
       { id: 'equipment', name: 'Equipment & Inventory', pkg: 'TA-005', href: '/operations/equipment/' },
-      { id: 'staff', name: 'Staff Management', pkg: 'TA-010' },
+      { id: 'staff', name: 'Staff & Credentials', pkg: 'TA-010', href: '/operations/staff/' },
       { id: 'facilities', name: 'Facilities & Scheduling', pkg: 'TA-011' },
     ],
   },

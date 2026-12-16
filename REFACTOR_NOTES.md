@@ -372,3 +372,37 @@ starts without the missing Package 06 register and training content (those works
 - **Fix:** priority rows now wrap on phones.
 - Evidence: gates all pass (unit 174/174); operations acceptance 321/321 (staff checks plus the axe/overflow/44 px sweep on 7 staff screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.2 — Facilities & Scheduling (TA-011) — review build on branch `011-ta`
+
+- **Scope:** Facilities & Scheduling (`/operations/facilities/`, `lib/operations/facilities.ts`). Team-facing coordination only; it is not a facility operations system.
+- **Facilities (fictional):** campus track (full track, lanes 1–4, lanes 5–8), park trail loops (5K course, 1K grass loop), performance center and indoor fieldhouse.
+- **Facility records:** each keeps its owner, approving authority, hours, access and accessibility.
+- **Spaces:** each lists suitable activities and the facility authority's recorded limit.
+- **Independent dimensions:** facility identity, operating status, reservation, suitability, capacity, notices and observed use are kept separate. A confirmed reservation does not make a facility open, safe or suitable.
+- **Conflicts** (same day):
+  - Temporal and hierarchical (a whole space against its parts; neighbouring parts don't conflict).
+  - Transition allowance (15 min).
+  - Closure or limited notice, and unknown operating status.
+  - Activity suitability, and above the authority limit.
+- **Requests:**
+  - Drafts can be made for one date or a weekly series (one draft per day, so single dates can be cancelled).
+  - The coach records "sent to authority". EOS never submits a request.
+  - Only the head coach records a confirmation, decline or waitlist, and only with the authority's reference.
+  - Cancellation needs a reason, and history is kept.
+  - Observed use is recorded separately from the reservation.
+- **Disruptions:**
+  - Authority notices (weather, closure, limited, maintenance) with dates.
+  - Affected sessions are listed, with a 7-item alternative review checklist (not proof of suitability).
+  - Release needs the authority and a reference (head coach). EOS never declares an all-clear.
+  - Workout changes are routed to the coach.
+- **Planners:** capacity (most restrictive limit, waves) and weekly utilization (confirmed vs observed vs requested).
+- **Access table:** keys and codes are never held.
+- **Operations Home:**
+  - Facility preparation is connected: sessions in the next 14 days confirmed ÷ upcoming.
+  - Facility priorities: sessions affected by a notice, scheduling conflicts, requests awaiting the authority, unsent drafts.
+  - Facilities area added to responsibilities.
+- **Operations frame:** 9 areas built, 6 planned.
+- **Fix:** cancelled rows keep their contrast; they now use a neutral side bar instead of fading.
+- Evidence: gates all pass (unit 181/181); operations acceptance 366/366 (facility checks plus the axe/overflow/44 px sweep on 6 facility screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

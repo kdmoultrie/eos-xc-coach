@@ -5,6 +5,7 @@
 import type { Division } from '../competition/competition';
 import { activeRestrictions, docState, renewal, type ClearanceBook } from './clearance';
 import type { EquipmentBook } from './equipment';
+import { affected, conflicts as facilityConflicts, type FacilityBook } from './facilities';
 import { CATEGORIES, CATEGORY_LABEL, account, position, type FinanceBook } from './finance';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
@@ -102,11 +103,11 @@ export interface HomeInput {
   readonly clearance?: ClearanceBook;
   readonly finance?: FinanceBook;
   readonly staff?: StaffBook;
+  readonly facilities?: FacilityBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
   ['compliance', 'Administrative compliance', 'TA-013'],
-  ['facilities', 'Facility preparation', 'TA-011'],
   ['volunteers', 'Volunteer coverage', 'TA-009'],
   ['communications', 'Required communications', 'TA-012'],
   ['closeout', 'Season closeout preparation', 'TA-001'],
@@ -230,6 +231,27 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No staff records.',
         },
   );
+  const soon = x.facilities ? upcomingSessions(x.facilities, x.today) : [];
+  linked.push(
+    x.facilities
+      ? {
+          id: 'facilities',
+          label: 'Facility preparation',
+          verified: soon.filter((r) => r.state === 'confirmed').length,
+          applicable: soon.length,
+          unit: 'sessions in the next 14 days confirmed',
+          rule: 'Facility reservations in the next 14 days (not cancelled or declined) whose confirmation by the facility authority is recorded. Confirmation does not make a facility open, safe or suitable.',
+        }
+      : {
+          id: 'facilities',
+          label: 'Facility preparation',
+          planned: 'TA-011',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No facility records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -281,12 +303,13 @@ export function readiness(x: HomeInput): Dimension[] {
 // ---------- Responsibilities ----------
 
 export type Area =
-  'registration' | 'clearance' | 'finance' | 'staff' | 'equipment' | 'travel' | 'competition';
+  'registration' | 'clearance' | 'finance' | 'staff' | 'facilities' | 'equipment' | 'travel' | 'competition';
 export const AREAS: readonly Area[] = [
   'registration',
   'clearance',
   'finance',
   'staff',
+  'facilities',
   'equipment',
   'travel',
   'competition',
@@ -296,6 +319,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   clearance: 'Physicals & Clearance',
   finance: 'Team Finance',
   staff: 'Staff & Credentials',
+  facilities: 'Facilities & Scheduling',
   equipment: 'Equipment & Inventory',
   travel: 'Travel & Logistics',
   competition: 'Competition preparation',
@@ -328,6 +352,7 @@ export function sampleHome(): HomeBook {
       { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'facilities', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
       { area: 'travel', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'competition', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
@@ -653,6 +678,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.clearance) out.push(...clearancePriorities(x, x.clearance, owner('clearance')));
   if (x.finance) out.push(...financePriorities(x, x.finance, owner('finance')));
   if (x.staff) out.push(...staffPriorities(x, x.staff, owner('staff')));
+  if (x.facilities) out.push(...facilityPriorities(x, x.facilities, owner('facilities')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1029,6 +1055,74 @@ function staffPriorities(x: HomeInput, b: StaffBook, own: string): OpsPriority[]
       due: null,
       rule: 'Training groups where no active staff member is named as backup.',
       href: href('coverage'),
+    });
+  return out;
+}
+
+function upcomingSessions(b: FacilityBook, today: string) {
+  const end = new Date(`${today}T00:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 13);
+  const last = end.toISOString().slice(0, 10);
+  return b.reservations.filter(
+    (r) => r.date >= today && r.date <= last && !['cancelled', 'declined'].includes(r.state),
+  );
+}
+
+function facilityPriorities(x: HomeInput, b: FacilityBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/facilities/?tab=${tab}`;
+  const soon = upcomingSessions(b, x.today);
+  const hit = affected(b).filter((r) => r.date >= x.today).length;
+  if (hit)
+    out.push({
+      id: 'fac-affected',
+      level: 'immediate',
+      area: 'facilities',
+      title: `${plural(hit, 'session')} affected by a facility notice`,
+      detail: 'Review alternatives; workout changes go to the coach.',
+      owner: own,
+      due: null,
+      rule: 'Active or pending reservations on a date covered by an unreleased closure, limitation, maintenance or weather notice.',
+      href: href('disruptions'),
+    });
+  const clash = soon.filter((r) => facilityConflicts(b, r).some((c) => c.kind !== 'closure')).length;
+  if (clash)
+    out.push({
+      id: 'fac-conflicts',
+      level: 'dueSoon',
+      area: 'facilities',
+      title: `${plural(clash, 'session')} with a scheduling conflict`,
+      detail: 'Overlap, transition, unknown status, suitability or capacity.',
+      owner: own,
+      due: null,
+      rule: 'Sessions in the next 14 days with a recorded conflict other than a notice.',
+      href: href('reservations'),
+    });
+  const pending = soon.filter((r) => r.state === 'requested' || r.state === 'waitlisted').length;
+  if (pending)
+    out.push({
+      id: 'fac-pending',
+      level: 'verification',
+      area: 'facilities',
+      title: `${plural(pending, 'request')} awaiting the facility authority`,
+      detail: 'Record the disposition with its reference when it arrives.',
+      owner: own,
+      due: null,
+      rule: 'Requests sent to the facility authority with no recorded disposition, in the next 14 days.',
+      href: href('reservations'),
+    });
+  const drafts = soon.filter((r) => r.state === 'draft').length;
+  if (drafts)
+    out.push({
+      id: 'fac-drafts',
+      level: 'upcoming',
+      area: 'facilities',
+      title: `${plural(drafts, 'draft request')} not yet sent`,
+      detail: 'EOS never sends requests; contact the facility authority.',
+      owner: own,
+      due: null,
+      rule: 'Draft reservation requests in the next 14 days.',
+      href: href('reservations'),
     });
   return out;
 }

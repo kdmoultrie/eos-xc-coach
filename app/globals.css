@@ -4928,7 +4928,8 @@ small.ahead {
   grid-column: 1 / -1;
 }
 .ops .obs-log li.cancelled {
-  opacity: 0.7;
+  border-left-color: var(--line);
+  background: var(--surface);
 }
 @media (max-width: 900px) {
   .ops-layout {
@@ -5248,4 +5249,39 @@ small.ahead {
 .ops .priority-row > span:last-child {
   min-width: 0;
   flex: 1 1 200px;
+}
+
+/* ---------- Facilities & Scheduling (011-TA.2) ---------- */
+.conflict-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.conflict-list li::marker {
+  color: var(--danger);
+}
+.alt-review {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 8px;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.alt-review legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.obs-log .conflict-list li {
+  display: list-item;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.obs-log .conflict-list b {
+  display: inline;
 }

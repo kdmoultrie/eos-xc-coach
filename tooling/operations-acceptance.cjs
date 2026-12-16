@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -69,13 +69,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Eight areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 8 && /In Competition/.test(t),
+    'Nine areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 9 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 7 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 6 &&
       /Planned · TA-014/.test(t) &&
       /Planned · TA-013/.test(t),
   );
@@ -101,8 +101,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 5 &&
-      /Planned · TA-011/.test(await dim('Facility preparation').innerText()),
+    (await page.locator('.readiness-grid > li.planned').count()) === 4 &&
+      /Planned · TA-009/.test(await dim('Volunteer coverage').innerText()),
   );
   check(
     'H4',
@@ -1240,6 +1240,176 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       !/Jamie Ortiz|Lena Fox/.test(await page.locator('.ops-board li', { hasText: 'screening' }).innerText()),
   );
 
+  // ---------- Facilities & Scheduling (TA-011) ----------
+  await go('operations/facilities/');
+  t = await main();
+  check(
+    'FC1',
+    'Command center: independent dimensions; confirmation is not safety',
+    (await page.locator('.readiness-grid > li').count()) === 4 &&
+      /does not make a facility open, safe or suitable/.test(t),
+  );
+  check(
+    'FC2',
+    'Next 14 days lists sessions with their conflicts',
+    /Overlaps a parent or part of this space/.test(t) &&
+      /Facility closed or limited by notice/.test(t) &&
+      /Operating status unknown/.test(t),
+  );
+  await go('operations/facilities/?tab=facilities');
+  t = await main();
+  check(
+    'FC3',
+    'Registry: authority, spaces and hierarchy; unknown status stated',
+    /Approving authority/.test(t) &&
+      /↳ Track lanes 1–4/.test(t) &&
+      /not published by the facility authority/.test(t),
+  );
+  await go('operations/facilities/?tab=reservations');
+  const rRow = (txt) => page.locator('.ops-main .obs-log > li', { hasText: txt });
+  await field('Training purpose').fill('Hill repeats');
+  await page
+    .locator('fieldset', { hasText: 'Weekdays' })
+    .locator('label.ack', { hasText: 'Mon' })
+    .locator('input')
+    .click();
+  await field('Last date (same date for one session)').fill('2027-07-30');
+  await page.getByRole('button', { name: 'Prepare draft request' }).click();
+  await settle();
+  check(
+    'FC4',
+    'A weekly series prepares one draft per matching day; nothing is sent',
+    /Draft request\(s\) prepared; nothing has been sent/.test(await msg()) &&
+      (await rRow('Hill repeats').count()) === 5,
+  );
+  const first = rRow('Hill repeats').first();
+  await first.getByRole('button', { name: 'Mark sent to authority' }).click();
+  await settle();
+  check(
+    'FC5',
+    'The coach records that the request was sent',
+    /Recorded as sent/.test(await msg()) && /Requested/.test(await rRow('Hill repeats').first().innerText()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'FC6',
+    'Only the head coach records the authority’s disposition',
+    await rRow('Hill repeats').first().getByRole('button', { name: 'Record confirmation' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await rRow('Hill repeats').first().getByRole('button', { name: 'Record confirmation' }).click();
+  await settle();
+  check('FC7', 'A confirmation needs the authority’s reference', /reference/.test(await msg()));
+  await rRow('Hill repeats').first().locator('input').fill('PERMIT-901');
+  await rRow('Hill repeats').first().getByRole('button', { name: 'Record confirmation' }).click();
+  await settle();
+  check(
+    'FC8',
+    'Confirmation recorded with its reference',
+    /Confirmation recorded/.test(await msg()) &&
+      /ref PERMIT-901/.test(await rRow('Hill repeats').first().innerText()),
+  );
+  await rRow('Hill repeats').nth(1).getByRole('button', { name: 'Cancel' }).click();
+  await settle();
+  check('FC9', 'Cancelling needs a reason', /reason/.test(await msg()));
+  await rRow('Hill repeats').nth(1).locator('input').fill('Meet that day');
+  await rRow('Hill repeats').nth(1).getByRole('button', { name: 'Cancel' }).click();
+  await settle();
+  check(
+    'FC10',
+    'A single date in a series can be cancelled and stays on record',
+    /Cancelled; the record is kept/.test(await msg()) && (await rRow('Hill repeats').count()) === 5,
+  );
+  await field('Space').selectOption('R-TRACK');
+  await field('First date').fill('2027-07-15');
+  await field('Last date (same date for one session)').fill('2027-07-15');
+  await field('Start').fill('16:30');
+  await page.waitForTimeout(200);
+  check(
+    'FC11',
+    'Preview shows a conflict before preparing the request',
+    /Overlapping reservation|Overlaps a parent/.test(
+      await page.locator('.ops-main .avail-banner').innerText(),
+    ),
+  );
+  await rRow('Threshold 5 × 1000').locator('input').fill('40');
+  check(
+    'FC12',
+    'Observed use is recorded separately from the reservation',
+    /use observed: 44 athletes/.test(await rRow('Threshold 5 × 1000').innerText()),
+  );
+  await go('operations/facilities/?tab=disruptions');
+  await field('Notice as issued').fill('Lightning hold until further notice');
+  await page.getByRole('button', { name: 'Record notice' }).click();
+  await settle();
+  check('FC13', 'A notice needs its issuing authority', /authority/.test(await msg()));
+  await field('Issuing authority').fill('Campus safety (fictional)');
+  await page.getByRole('button', { name: 'Record notice' }).click();
+  await settle();
+  check(
+    'FC14',
+    'Notice recorded; today’s track session is listed as affected',
+    /affected sessions are listed/.test(await msg()) && /Threshold 5 × 1000/.test(await main()),
+  );
+  await rRow('Threshold 5 × 1000')
+    .locator('label.ack', { hasText: 'Activity suitability' })
+    .locator('input')
+    .click();
+  await settle();
+  check(
+    'FC15',
+    'Alternative review is a checklist, not proof',
+    /1\/7 items reviewed/.test(await main()) && /not proof of suitability/.test(await main()),
+  );
+  const nt = page.locator('.obs-log li', { hasText: 'Lightning hold' });
+  await nt.getByRole('button', { name: 'Record release' }).click();
+  await settle();
+  check('FC16', 'A release needs the authority and reference', /reference/.test(await msg()));
+  await nt
+    .locator('label.field', { hasText: 'releasing authority' })
+    .locator('input')
+    .fill('Campus safety (fictional)');
+  await nt.locator('label.field', { hasText: 'release reference' }).locator('input').fill('CS-2027-55');
+  await nt.getByRole('button', { name: 'Record release' }).click();
+  await settle();
+  check(
+    'FC17',
+    'Release recorded; EOS never declares an all-clear',
+    /Release recorded from the authority/.test(await msg()) &&
+      /never declares an all-clear/.test(await main()) &&
+      !/Threshold 5 × 1000/.test(await page.locator('.ops-main .panel').first().innerText()),
+  );
+  await go('operations/facilities/?tab=planners');
+  check(
+    'FC18',
+    'Capacity: most restrictive limit 30, 18 above, 2 waves',
+    /Most restrictive limit 30 · demand above limit 18 · minimum waves 2/.test(
+      await page.locator('.calc-result').innerText(),
+    ),
+  );
+  check(
+    'FC19',
+    'Utilization separates confirmed, observed and requested hours',
+    /Confirmed hours\s*2 h/.test(await main()) &&
+      /Observed use\s*2 h/.test(await main()) &&
+      /not proof of use/.test(await main()),
+  );
+  await go('operations/facilities/?tab=access');
+  check(
+    'FC20',
+    'Access: keys and door codes never held; no access rights from a reservation',
+    /Keys, door codes, security information\s*Never held/.test(await main()) &&
+      /never issues physical access rights/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'FC21',
+    'Operations Home: Facility preparation connected with facility priorities',
+    !/Facility preparation\s*Not connected/.test(t) &&
+      /sessions? affected by a facility notice|sessions? with a scheduling conflict/.test(t),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -1274,6 +1444,12 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/staff/?tab=coverage', 'st-coverage', '.avail-banner'],
     ['operations/staff/?tab=delegations', 'st-delegations', '.obs-log'],
     ['operations/staff/?tab=access', 'st-access', '.ops-main .panel'],
+    ['operations/facilities/', 'fac-command', '.readiness-grid'],
+    ['operations/facilities/?tab=facilities', 'fac-registry', '.ops-areas'],
+    ['operations/facilities/?tab=reservations', 'fac-reservations', '.group-picks'],
+    ['operations/facilities/?tab=disruptions', 'fac-disruptions', '.ops-main .panel'],
+    ['operations/facilities/?tab=planners', 'fac-planners', '.calc-result'],
+    ['operations/facilities/?tab=access', 'fac-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

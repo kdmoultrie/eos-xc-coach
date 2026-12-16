@@ -34,6 +34,7 @@ import type { ClearanceBook } from '../../lib/operations/clearance';
 import type { EquipmentBook } from '../../lib/operations/equipment';
 import type { FinanceBook } from '../../lib/operations/finance';
 import type { StaffBook } from '../../lib/operations/staff';
+import type { FacilityBook } from '../../lib/operations/facilities';
 import type { RegistrationBook } from '../../lib/operations/registration';
 import { RecordError } from '../../lib/operations/errors';
 import { BrowserOperationsRepository } from '../../lib/operations/repository';
@@ -58,6 +59,7 @@ export function OperationsHome() {
   const [clearance, setClearance] = useState<ClearanceBook | null>(null);
   const [finance, setFinance] = useState<FinanceBook | null>(null);
   const [staff, setStaff] = useState<StaffBook | null>(null);
+  const [facilities, setFacilities] = useState<FacilityBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
@@ -75,6 +77,7 @@ export function OperationsHome() {
     setClearance(await repo.clearance());
     setFinance(await repo.finance());
     setStaff(await repo.staff());
+    setFacilities(await repo.facilities());
   }, [repo]);
   useEffect(() => {
     void reload();
@@ -102,7 +105,17 @@ export function OperationsHome() {
         <p className="muted-note">{STORE_BLOCKED}</p>
       </OperationsLayout>
     );
-  if (!book || !trips || !home || !registration || !clearance || !finance || !staff || season === undefined)
+  if (
+    !book ||
+    !trips ||
+    !home ||
+    !registration ||
+    !clearance ||
+    !finance ||
+    !staff ||
+    !facilities ||
+    season === undefined
+  )
     return (
       <OperationsLayout current="home">
         <p>Loading operations records…</p>
@@ -121,6 +134,7 @@ export function OperationsHome() {
     clearance,
     finance,
     staff,
+    facilities,
   };
   const dims = readiness(input);
   const ps = opsPriorities(input, home);

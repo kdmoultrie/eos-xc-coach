@@ -51,3 +51,12 @@ Accepted by the founder on 10 Dec 2026 after review of the live Netlify site (ma
 - Founder rulings recorded in the 008 plan doc: dark teal / light green themes; browser-only fictional records until release 012 with review-only authorization; 2027 season fixture (summer base May 31–Aug 1, season Aug 2–Nov 7); 06.14 tests approved; coach-entered strength/plyometric/recovery amounts; adjustments by the head coach or assistants for their own groups.
 - Evidence at acceptance: gates pass; unit 81/81; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
 - Held: 06.08, 06.12 (release 011 data); 06.09–06.11 (approved exercise content).
+
+## Releases 009 and 011 — Live Coaching, Competition, Intelligence shell (accepted)
+
+Accepted by the founder on 15 Dec 2026 after review of the live Netlify site (main f9b9958).
+
+- Slices: 009.1 execution engine, 009.2 Live Practice Command, 009.3 timing, live adjustment, practice components and closeout; 011-C.1 Competition Command, UX-008 calendar, Meet Preparation, Lineup Builder; 011-C.2 Race Intelligence, Race Strategy, Course, Benchmarks, Team Scoring, Championship; 011-C.3 Live Competition; 011-I Coaching Intelligence placeholders, Training Response, Decision Center, Decision Outcomes, Post-Race Review.
+- Founder rulings recorded in the 009/011 plan doc: build order 009 → 011-C → 011-I (release 010 later); keep current sample paces (Girls G3 5:45/mi); use the UX-008 meets (weeks 13, 15, 18, 20, 22, 23); merge only after all additions were built. Training Intelligence uses placeholders; the live XC Intelligence platform (Supabase/Netlify) is not integrated.
+- Evidence at acceptance: gates pass; unit 124/124; Intelligence 43/43; Live Competition 57/57; Competition 96/96; Live Practice 67/67; 007R 59/59; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
+- Open: Purposes for five meets not recorded; qualification status fixed at Unconfirmed; multi-device sync and official results await release 012; no field test of race-day timing yet.

@@ -32,6 +32,7 @@ import {
 } from '../../lib/operations/home';
 import type { ClearanceBook } from '../../lib/operations/clearance';
 import type { EquipmentBook } from '../../lib/operations/equipment';
+import type { FinanceBook } from '../../lib/operations/finance';
 import type { RegistrationBook } from '../../lib/operations/registration';
 import { RecordError } from '../../lib/operations/errors';
 import { BrowserOperationsRepository } from '../../lib/operations/repository';
@@ -54,6 +55,7 @@ export function OperationsHome() {
   const [home, setHome] = useState<HomeBook | null>(null);
   const [registration, setRegistration] = useState<RegistrationBook | null>(null);
   const [clearance, setClearance] = useState<ClearanceBook | null>(null);
+  const [finance, setFinance] = useState<FinanceBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
@@ -69,6 +71,7 @@ export function OperationsHome() {
     setHome(normalizeHome(await repo.home()));
     setRegistration(await repo.registration());
     setClearance(await repo.clearance());
+    setFinance(await repo.finance());
   }, [repo]);
   useEffect(() => {
     void reload();
@@ -96,7 +99,7 @@ export function OperationsHome() {
         <p className="muted-note">{STORE_BLOCKED}</p>
       </OperationsLayout>
     );
-  if (!book || !trips || !home || !registration || !clearance || season === undefined)
+  if (!book || !trips || !home || !registration || !clearance || !finance || season === undefined)
     return (
       <OperationsLayout current="home">
         <p>Loading operations records…</p>
@@ -113,6 +116,7 @@ export function OperationsHome() {
     team,
     registration,
     clearance,
+    finance,
   };
   const dims = readiness(input);
   const ps = opsPriorities(input, home);

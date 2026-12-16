@@ -5068,8 +5068,10 @@ small.ahead {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  white-space: nowrap;
   font-size: 14px;
+}
+.ops-board .ack {
+  white-space: nowrap;
 }
 .ack input {
   width: 22px;
@@ -5204,4 +5206,22 @@ small.ahead {
   align-items: center;
   min-height: 44px;
   font-weight: 650;
+}
+
+/* ---------- Team Finance (011-O.3) ---------- */
+.money-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.money-table tr.over td,
+.money-table tr.over th {
+  color: var(--danger);
+  font-weight: 700;
+}
+.money-table input {
+  width: 120px;
+}
+.scenario-list span:last-child {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

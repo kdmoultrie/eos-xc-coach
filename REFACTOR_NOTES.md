@@ -304,3 +304,39 @@ starts without the missing Package 06 register and training content (those works
 - Operations acceptance 216/216, including the axe/overflow/44 px sweep on 10 new screens at 390 and 1440 px in light and dark.
 - Regression: Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 7a597ad.
+
+## 011-O.3 — Team Finance & Budget (TA-004) — review build on branch `011-ops`
+
+- **Team Finance** (`/operations/finance/`, `lib/operations/finance.ts`). Money is whole cents throughout, and EOS moves no money.
+- **Budget:**
+  - Season budget with 8 categories and a contingency percentage.
+  - Versions are kept: an amendment is a new draft and needs a justification before review.
+  - The head coach records the financial authority's approval with a reference. The earlier approved version is then superseded and kept.
+- **Calculations (TA-004 §20.2):**
+  - Consumption = actual (incurred, paid, reconciled) + committed (approved, committed), counted once as a commitment is incurred.
+  - Uncommitted allocation, and utilization (Not applicable with no approved budget).
+  - Requests awaiting approval and estimates are shown but not consumed.
+- **Expenses and purchasing:**
+  - Requests route by fictional limits: head coach up to $500, director up to $5,000, then finance.
+  - Self-approval is refused.
+  - Director decisions are recorded with a reference.
+  - Expenses move committed → incurred → paid → reconciled; paid and reconciled need a reference.
+  - Incurred expenses cannot be cancelled.
+  - Trip budgets from Travel & Logistics come in as estimates, replaced per trip.
+- **Revenue:** expected, pledged, received, reconciled, refunded and disputed amounts stay separate (a pledge is not received money), and restricted funds are tracked.
+- **Fees and accounts:**
+  - Season dues and uniform package fees.
+  - Athlete accounts show assessed, approved assistance, payments/credits/refunds and outstanding. Collection rate is Not applicable at zero.
+  - Individual accounts are for the head coach only. Entries need a source reference and cannot exceed the balance; refunds cannot exceed payments.
+  - Assistance shows only as "adjusted". Assistant coaches see team totals only.
+- **Forecast laboratory:** conservative, base and optimistic scenarios.
+- **Reconciliation explorer:** amounts agreeing alone are not identity.
+- **Access table:** payment credentials are never stored.
+- **Operations Home:**
+  - "Financial obligations" is now a connected readiness dimension (athletes with fees settled ÷ athletes with a net assessment).
+  - Finance priorities: category over allocation, requests awaiting approval, director decisions, submitted budget, fees due with balances. Totals only, with no names or balances.
+  - Finance area added to staff responsibilities.
+- **Operations frame:** 7 areas built, 8 planned.
+- **Fix:** checkbox labels now wrap (the reconciliation label overflowed); the acknowledgment labels on the priority board stay unwrapped.
+- Evidence: gates all pass (unit 166/166); operations acceptance 268/268 (finance checks plus the axe/overflow/44 px sweep on the 7 finance screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 7a597ad. The approved Operations plan (011-O.1 to O.4, TA-001 to TA-006) is complete on this branch.

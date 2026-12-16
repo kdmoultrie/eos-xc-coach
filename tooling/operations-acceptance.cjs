@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -69,15 +69,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Six areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 6 && /In Competition/.test(t),
+    'Seven areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 7 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 9 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 8 &&
       /Planned · TA-014/.test(t) &&
-      /Planned · TA-004/.test(t),
+      /Planned · TA-013/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
   check(
@@ -101,8 +101,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 7 &&
-      /Planned · TA-004/.test(await dim('Financial obligations').innerText()),
+    (await page.locator('.readiness-grid > li.planned').count()) === 6 &&
+      /Planned · TA-010/.test(await dim('Staff credentials').innerText()),
   );
   check(
     'H4',
@@ -869,6 +869,197 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       !/Riley Hayes|Ava Ellis/.test(await page.locator('.ops-board').innerText()),
   );
 
+  // ---------- Team Finance (TA-004) ----------
+  const kpi = async (label) =>
+    (
+      await page
+        .locator('.plan-kpis div', { has: page.locator('dt', { hasText: label }) })
+        .locator('dd')
+        .innerText()
+    ).trim();
+  await go('operations/finance/');
+  check(
+    'FN1',
+    'Overview: approved budget, consumption, utilization and collection rate from the records',
+    (await kpi('Approved budget')) === '$15,950' &&
+      (await kpi('Budget consumption')) === '$4,780' &&
+      (await kpi('Utilization')) === '30%' &&
+      (await kpi('Collection rate')) === '72.2%',
+  );
+  check(
+    'FN2',
+    'Funding keeps pledged money separate from received',
+    /Pledged \(not received\)\s*\$2,000/.test(await main()) &&
+      /A pledge is not received money/.test(await main()),
+  );
+  const consumed0 = await kpi('Budget consumption');
+  await go('operations/finance/?tab=expenses');
+  const exRow = (id) => page.locator('.obs-log li', { hasText: id });
+  await exRow('EXP-0103').getByRole('button', { name: 'Mark incurred' }).click();
+  await settle();
+  check(
+    'FN3',
+    'Incurred expenses cannot be cancelled',
+    (await exRow('EXP-0103').getByRole('button', { name: 'Cancel' }).count()) === 0,
+  );
+  await actAs('Assistant Coach');
+  check(
+    'FN4',
+    'Only the head coach approves within the limit',
+    await exRow('EXP-0105').getByRole('button', { name: 'Approve' }).isDisabled(),
+  );
+  await field('Requested purchase').fill('Stopwatches');
+  await field('Proposed cost ($)').fill('720');
+  await field('Operational justification').fill('Timing at practice');
+  check(
+    'FN5',
+    'Routing follows the fictional limits ($720 → director review)',
+    /route: Athletic director review/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await field('Proposed cost ($)').fill('120');
+  await page.getByRole('button', { name: 'Submit request' }).click();
+  await settle();
+  check(
+    'FN6',
+    'Request recorded for head coach approval',
+    /Request recorded for head coach approval/.test(await msg()),
+  );
+  await actAs('Head Coach');
+  await exRow('EXP-0105').getByRole('button', { name: 'Approve' }).click();
+  await settle();
+  check('FN7', 'Head coach approves another coach’s request', /Expense approved/.test(await msg()));
+  await field('Requested purchase').fill('Tent weights');
+  await field('Proposed cost ($)').fill('80');
+  await field('Operational justification').fill('Wind at meets');
+  await page.getByRole('button', { name: 'Submit request' }).click();
+  await settle();
+  await exRow('Tent weights').getByRole('button', { name: 'Approve' }).click();
+  await settle();
+  check('FN8', 'Self-approval is refused', /Self-approval is not allowed/.test(await msg()));
+  await exRow('EXP-0106').getByRole('button', { name: 'Record director approval' }).click();
+  await settle();
+  check('FN9', 'A director decision needs its reference', /reference/.test(await msg()));
+  await page.getByRole('button', { name: /Bring in trip estimates \(1 trip\)/ }).click();
+  await settle();
+  check(
+    'FN10',
+    'Trip estimates come in from Travel & Logistics as estimates',
+    /Trip estimates brought in/.test(await msg()) && /estimates · \$/i.test(await main()),
+  );
+  await go('operations/finance/');
+  check(
+    'FN11',
+    'Consumption counts a commitment once when it is incurred; estimates and requests are not consumed',
+    (await kpi('Budget consumption')) === '$4,969' && consumed0 === '$4,780',
+  );
+  await go('operations/finance/?tab=budget');
+  await page.getByRole('button', { name: 'Start an amendment' }).click();
+  await settle();
+  const eqAmt = page.getByLabel('Equipment & supplies amount');
+  await eqAmt.fill('3000');
+  await eqAmt.blur();
+  await settle();
+  await page.getByRole('button', { name: 'Submit for review' }).click();
+  await settle();
+  check('FN12', 'A version needs a justification before review', /justification/.test(await msg()));
+  const just = field('Amendment justification');
+  await just.fill('Second timing system');
+  await just.blur();
+  await settle();
+  await page.getByRole('button', { name: 'Submit for review' }).click();
+  await settle();
+  await actAs('Assistant Coach');
+  check(
+    'FN13',
+    'Only the head coach records an approval',
+    await page.getByRole('button', { name: /Record approval/ }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await field('Approving authority').fill('Athletic director (fictional)');
+  await page.getByRole('button', { name: /Record approval/ }).click();
+  await settle();
+  check('FN14', 'Approval needs the authority’s reference', /reference/.test(await msg()));
+  await field('Approval reference').fill('AD-2027-044');
+  await page.getByRole('button', { name: /Record approval/ }).click();
+  await settle();
+  t = await main();
+  check(
+    'FN15',
+    'Approved amendment supersedes, and keeps, the original',
+    /Version 1 · Superseded/.test(t) && /Version 2 · Approved/.test(t) && /\$16,610/.test(t),
+  );
+  await go('operations/finance/?tab=fees');
+  check(
+    'FN16',
+    'Team fee totals with assistance shown in aggregate',
+    /Approved assistance\s*\$1,050/.test(await main()) && /never shown on\s+rosters/.test(await main()),
+  );
+  const acctSel = page
+    .locator('.ops-main label.field', { has: page.locator('span', { hasText: /^Athlete$/ }) })
+    .locator('select');
+  await acctSel.selectOption({ index: 3 });
+  await page.waitForTimeout(200);
+  await field('Amount ($)').fill('500');
+  await field('Source reference').fill('RCPT-77');
+  await page.getByRole('button', { name: 'Record entry' }).click();
+  await settle();
+  check(
+    'FN17',
+    'A payment cannot exceed the outstanding balance',
+    /more than the outstanding balance/.test(await msg()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'FN18',
+    'Assistant coaches see no individual fee records',
+    /not part of an assistant coach’s default access/.test(await main()) &&
+      (await page.getByRole('button', { name: 'Record entry' }).count()) === 0,
+  );
+  await actAs('Head Coach');
+  await go('operations/finance/?tab=forecast');
+  t = await main();
+  check(
+    'FN19',
+    'Forecast shows projected revenue, expenses, result and scenarios',
+    /Projected total revenue/.test(t) && /Conservative/.test(t) && /not an income statement/.test(t),
+  );
+  check(
+    'FN20',
+    'Reconciliation: a $50 difference needs review',
+    /Recorded difference \$50 · Discrepancy requires review/.test(
+      await page.locator('.avail-banner').innerText(),
+    ),
+  );
+  await field('Authoritative accounting record ($)').fill('850.00');
+  await page.waitForTimeout(150);
+  check(
+    'FN21',
+    'Equal amounts are not identity until it is reviewed',
+    /identity not yet reviewed/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await page.locator('label.ack', { hasText: 'Transaction identity' }).locator('input').click();
+  check(
+    'FN22',
+    'Reviewed identity and equal amounts agree',
+    /Amounts agree and identity was reviewed/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await go('operations/finance/?tab=access');
+  check(
+    'FN23',
+    'Access: payment credentials never stored; assistance evidence not held',
+    /Card, bank or payment credentials\s*Never stored\s*Never stored/.test(await main()) &&
+      /Assistance evidence\s*Not held/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'FN24',
+    'Operations Home: Financial obligations connected; finance priorities are totals, not names',
+    !/Financial obligations\s*Not connected/.test(t) &&
+      /athletes? with a balance/.test(t) &&
+      /Team Finance/.test(await page.locator('.supp-rows').first().innerText()),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -889,6 +1080,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/clearance/?tab=renewals', 'cl-renewals', '.calc-result'],
     ['operations/clearance/?tab=restrictions', 'cl-restrictions', '.ops-main .panel'],
     ['operations/clearance/?tab=access', 'cl-access', '.ops-main .panel'],
+    ['operations/finance/', 'fin-overview', '.money-table'],
+    ['operations/finance/?tab=budget', 'fin-budget', '.money-table'],
+    ['operations/finance/?tab=fees', 'fin-fees', '.ops-main .panel'],
+    ['operations/finance/?tab=expenses', 'fin-expenses', '.obs-log'],
+    ['operations/finance/?tab=revenue', 'fin-revenue', '.money-table'],
+    ['operations/finance/?tab=forecast', 'fin-forecast', '.forecast-result'],
+    ['operations/finance/?tab=access', 'fin-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

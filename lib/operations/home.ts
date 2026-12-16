@@ -5,6 +5,7 @@
 import type { Division } from '../competition/competition';
 import { activeRestrictions, docState, renewal, type ClearanceBook } from './clearance';
 import type { EquipmentBook } from './equipment';
+import { CATEGORIES, CATEGORY_LABEL, account, position, type FinanceBook } from './finance';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
@@ -97,11 +98,11 @@ export interface HomeInput {
   readonly team: TeamContext;
   readonly registration?: RegistrationBook;
   readonly clearance?: ClearanceBook;
+  readonly finance?: FinanceBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
   ['compliance', 'Administrative compliance', 'TA-013'],
-  ['finance', 'Financial obligations', 'TA-004'],
   ['credentials', 'Staff credentials', 'TA-010'],
   ['facilities', 'Facility preparation', 'TA-011'],
   ['volunteers', 'Volunteer coverage', 'TA-009'],
@@ -183,6 +184,27 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No clearance records.',
         },
   ];
+  const owing = x.finance ? roster.map((a) => account(x.finance!, a.id)).filter((a) => a.net > 0) : [];
+  linked.push(
+    x.finance
+      ? {
+          id: 'finance',
+          label: 'Financial obligations',
+          verified: owing.filter((a) => a.outstanding === 0).length,
+          applicable: owing.length,
+          unit: 'athletes with fees settled',
+          rule: 'Rostered athletes in this team context with a net fee assessment after approved assistance, whose payments and credits cover it. Fees carry no eligibility consequence unless an authorized policy says so.',
+        }
+      : {
+          id: 'finance',
+          label: 'Financial obligations',
+          planned: 'TA-004',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No finance records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -233,11 +255,19 @@ export function readiness(x: HomeInput): Dimension[] {
 
 // ---------- Responsibilities ----------
 
-export type Area = 'registration' | 'clearance' | 'equipment' | 'travel' | 'competition';
-export const AREAS: readonly Area[] = ['registration', 'clearance', 'equipment', 'travel', 'competition'];
+export type Area = 'registration' | 'clearance' | 'finance' | 'equipment' | 'travel' | 'competition';
+export const AREAS: readonly Area[] = [
+  'registration',
+  'clearance',
+  'finance',
+  'equipment',
+  'travel',
+  'competition',
+];
 export const AREA_LABEL: Readonly<Record<Area, string>> = {
   registration: 'Registration & Compliance',
   clearance: 'Physicals & Clearance',
+  finance: 'Team Finance',
   equipment: 'Equipment & Inventory',
   travel: 'Travel & Logistics',
   competition: 'Competition preparation',
@@ -268,6 +298,7 @@ export function sampleHome(): HomeBook {
     assignments: [
       { area: 'registration', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
       { area: 'travel', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'competition', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
@@ -591,6 +622,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   }
   if (x.registration) out.push(...registrationPriorities(x, x.registration, owner('registration')));
   if (x.clearance) out.push(...clearancePriorities(x, x.clearance, owner('clearance')));
+  if (x.finance) out.push(...financePriorities(x, x.finance, owner('finance')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -806,4 +838,84 @@ export function brief(ps: readonly OpsPriority[], today: string, kind: 'daily' |
           p.level !== 'informational' &&
           (p.level === 'immediate' || p.level === 'verification' || within(p.due, 7)),
       );
+}
+
+/** Finance priorities are counts and totals only: no athlete balances or assistance appear on Home. */
+function financePriorities(x: HomeInput, b: FinanceBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/finance/?tab=${tab}`;
+  for (const c of CATEGORIES) {
+    const p = position(b, c);
+    if (p.allocation > 0 && p.uncommitted < 0)
+      out.push({
+        id: `fin-over-${c}`,
+        level: 'immediate',
+        area: 'finance',
+        title: `${CATEGORY_LABEL[c]}: consumption exceeds the allocation`,
+        detail: 'Actual expenses and open commitments are above the approved category amount.',
+        owner: own,
+        due: null,
+        rule: 'Category actual + committed greater than its approved allocation.',
+        href: href('overview'),
+      });
+  }
+  const requested = b.expenses.filter((e) => e.state === 'requested').length;
+  if (requested)
+    out.push({
+      id: 'fin-requests',
+      level: 'dueSoon',
+      area: 'finance',
+      title: `${plural(requested, 'purchase request')} awaiting head coach approval`,
+      detail: 'Nobody approves their own request.',
+      owner: HEAD,
+      due: null,
+      rule: 'Expense requests within the coach limit not yet approved.',
+      href: href('expenses'),
+    });
+  const director = b.expenses.filter((e) => e.state === 'directorReview').length;
+  if (director)
+    out.push({
+      id: 'fin-director',
+      level: 'verification',
+      area: 'finance',
+      title: `${plural(director, 'request')} awaiting a director decision`,
+      detail: 'Above the coach limit; record the decision when it is made.',
+      owner: own,
+      due: null,
+      rule: 'Expense requests routed above the coach approval limit.',
+      href: href('expenses'),
+    });
+  if (b.budgets.some((v) => v.state === 'submitted'))
+    out.push({
+      id: 'fin-budget',
+      level: 'recommended',
+      area: 'finance',
+      title: 'Budget version submitted, approval not recorded',
+      detail: 'The approved version stays in force until the new one is approved.',
+      owner: HEAD,
+      due: null,
+      rule: 'A submitted budget version without a recorded approval.',
+      href: href('budget'),
+    });
+  const ids = x.roster.filter((a) => inTeam(x.team, a.group)).map((a) => a.id);
+  for (const f of b.fees) {
+    const days = daysBetween(x.today, f.due);
+    if (days < -60 || days > 30) continue;
+    const n = ids.filter(
+      (id) => (account(b, id).lines.find((l) => l.fee.id === f.id)?.outstanding ?? 0) > 0,
+    ).length;
+    if (n)
+      out.push({
+        id: `fin-fee-${f.id}`,
+        level: days < 0 ? 'verification' : days <= 14 ? 'dueSoon' : 'upcoming',
+        area: 'finance',
+        title: `${f.name}: ${plural(n, 'athlete')} with a balance`,
+        detail: `Due ${f.due}. Team totals only; individual balances stay in Team Finance.`,
+        owner: own,
+        due: f.due,
+        rule: 'A fee due within 30 days (or recently past) with outstanding balances. No eligibility consequence is inferred.',
+        href: href('fees'),
+      });
+  }
+  return out;
 }

@@ -1,4 +1,4 @@
-// EEF-011-O.4 browser checks: Operations frame, Equipment & Inventory (EOS-TA-005) and Travel & Team
+// EEF-011-O.1/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -68,17 +68,154 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
   );
   check(
     'F2',
-    'Only Equipment and Travel are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 3 && /In Competition/.test(t),
+    'Operations Home, Equipment and Travel are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 4 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 12 &&
-      /Planned · TA-001/.test(t) &&
-      /Planned · TA-014/.test(t),
+    (await page.locator('.ops-nav .ops-planned').count()) === 11 &&
+      /Planned · TA-014/.test(t) &&
+      /Planned · TA-002/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
+  check(
+    'F6',
+    'Operations Home is the current area',
+    (await page.locator('.ops-nav a[aria-current="page"]').innerText()).includes('Operations Home'),
+  );
+
+  // ---------- Operations Home (TA-001) ----------
+  const dim = (label) => page.locator('.readiness-grid > li', { has: page.locator('b', { hasText: label }) });
+  check(
+    'H1',
+    'Readiness: equipment assignments 2/48 from uniform issues',
+    /2\/48/.test(await dim('Equipment assignments').innerText()),
+  );
+  check(
+    'H2',
+    'Readiness: no upcoming trips is Not applicable, not zero',
+    /Not applicable/.test(await dim('Travel preparation').innerText()),
+  );
+  check(
+    'H3',
+    'Readiness: areas not built show Not connected with their package',
+    (await page.locator('.readiness-grid > li.planned').count()) === 9 &&
+      /Planned · TA-004/.test(await dim('Financial obligations').innerText()),
+  );
+  check(
+    'H4',
+    'Readiness is never averaged into a score',
+    /never averaged/.test(t) && !/overall readiness|readiness score:/i.test(t),
+  );
+  await dim('Equipment assignments').locator('summary').click();
+  check(
+    'H5',
+    'Each dimension explains how it is counted',
+    /unreturned uniform issue/.test(await dim('Equipment assignments').innerText()),
+  );
+  await page
+    .locator('.ops-main label.field', { has: page.locator('span', { hasText: /^Team$/ }) })
+    .locator('select')
+    .selectOption('boys');
+  await page.waitForTimeout(300);
+  check(
+    'H6',
+    'Team context changes roster-based measures (Boys: 0/22)',
+    /0\/22/.test(await dim('Equipment assignments').innerText()),
+  );
+  await page
+    .locator('.ops-main label.field', { has: page.locator('span', { hasText: /^Team$/ }) })
+    .locator('select')
+    .selectOption('all');
+  await page.locator('.ops-calc summary').click();
+  check(
+    'H7',
+    'Completion calculator: 84 total, 4 exempt, 72 complete = 90%',
+    /90% · 80 applicable · 8 not verified complete/.test(await page.locator('.calc-result').innerText()),
+  );
+  const board = page.locator('.ops-board > li');
+  const nBoard = await board.count();
+  check(
+    'H8',
+    'Priority board lists record-derived priorities with their rule and owner',
+    nBoard >= 5 &&
+      /Rule: A safety hold blocks issue/.test(await page.locator('.ops-board').innerText()) &&
+      /Owner: Head Coach/.test(await page.locator('.ops-board').innerText()),
+  );
+  check(
+    'H9',
+    'Immediate attention items come first',
+    /Immediate attention/.test(await board.first().innerText()),
+  );
+  await page.getByRole('button', { name: /^Due soon/ }).click();
+  await page.waitForTimeout(200);
+  check('H10', 'Filter by level', (await board.count()) >= 1 && (await board.count()) < nBoard);
+  await page.getByRole('button', { name: /^All \(/ }).click();
+  await board.first().locator('input[type=checkbox]').click();
+  await settle();
+  check(
+    'H11',
+    'Acknowledging is review only: the priority stays',
+    (await board.count()) === nBoard && /1 of \d+ acknowledged by Head Coach/.test(await main()),
+  );
+  await actAs('Assistant Coach');
+  await page.waitForTimeout(200);
+  check('H12', 'Acknowledgment is per coach', /0 of \d+ acknowledged by Assistant Coach/.test(await main()));
+  check(
+    'H13',
+    'An assistant coach cannot assign areas',
+    await page.getByLabel('Travel & Logistics owner').isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  check(
+    'H14',
+    'Acknowledgment persists across reload',
+    /1 of \d+ acknowledged by Head Coach/.test(await main()),
+  );
+  await page.getByLabel('Travel & Logistics owner').selectOption({ label: 'Assistant Coach' });
+  await settle();
+  check(
+    'H15',
+    'Head coach assigns an area; it awaits acceptance',
+    /Assigned, not yet accepted/.test(
+      await page.locator('.supp-rows li', { hasText: 'Travel & Logistics' }).first().innerText(),
+    ),
+  );
+  await actAs('Assistant Coach');
+  await page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await settle();
+  check('H16', 'The assigned coach accepts', /Travel & Logistics accepted/.test(await msg()));
+  await page.getByRole('button', { name: 'Weekly brief' }).click();
+  await page.waitForTimeout(200);
+  const weekly = await page.locator('.ops-brief li').count();
+  await page.getByRole('button', { name: 'Daily brief' }).click();
+  await page.waitForTimeout(200);
+  check(
+    'H17',
+    'Daily and weekly briefs come from the same priorities',
+    (await page.locator('.ops-brief li').count()) <= weekly && weekly <= nBoard,
+  );
+  t = await page.locator('.ops-calendar').innerText();
+  check(
+    'H18',
+    'Operations calendar shows reservations and expected returns from the records',
+    /reserved/.test(t) && /due back/.test(t),
+  );
+  await page.locator('label.ack', { hasText: 'Prepare uniforms and equipment' }).locator('input').click();
+  await settle();
+  check(
+    'H19',
+    'Season planner tick records who ticked it',
+    /Assistant Coach/.test(
+      await page.locator('.supp-rows li', { hasText: 'Prepare uniforms and equipment' }).innerText(),
+    ) && /Preseason · 1\/6/.test(await main()),
+  );
+  await actAs('Head Coach');
+  await page.getByLabel('Travel & Logistics owner').selectOption({ label: 'Head Coach' });
+  await settle();
   await page.locator('.ops-nav a', { hasText: 'Equipment & Inventory' }).click();
   await page.waitForURL(/operations\/equipment/);
   await page.waitForTimeout(700);
@@ -470,7 +607,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations'];
 
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
-    ['operations/', 'operations', '.ops-areas'],
+    ['operations/', 'operations-home', '.ops-board'],
     ['operations/equipment/', 'eq-overview', '.comp-priorities'],
     ['operations/equipment/?tab=registry&item=EQ-000130', 'eq-registry', '.asset-list'],
     ['operations/equipment/?tab=uniforms', 'eq-uniforms', 'table.prescriptions'],

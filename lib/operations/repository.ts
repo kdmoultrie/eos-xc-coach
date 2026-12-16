@@ -1,11 +1,14 @@
 // 011-O.4 operations storage: the equipment book and trip records, browser-only until release 012.
 import type { EquipmentBook } from './equipment';
+import { sampleHome, type HomeBook } from './home';
 import { sampleEquipment } from './seed';
 import type { Trip } from './travel';
 
 export interface OperationsRepository {
   equipment(): Promise<EquipmentBook>;
   saveEquipment(b: EquipmentBook): Promise<void>;
+  home(): Promise<HomeBook>;
+  saveHome(h: HomeBook): Promise<void>;
   trips(): Promise<Trip[]>;
   trip(id: string): Promise<Trip | undefined>;
   saveTrip(t: Trip): Promise<void>;
@@ -14,6 +17,13 @@ export interface OperationsRepository {
 export class MemoryOperationsRepository implements OperationsRepository {
   private book: EquipmentBook = sampleEquipment();
   private rows = new Map<string, Trip>();
+  private homeBook: HomeBook = sampleHome();
+  async home() {
+    return this.homeBook;
+  }
+  async saveHome(h: HomeBook) {
+    this.homeBook = h;
+  }
   async equipment() {
     return this.book;
   }
@@ -69,6 +79,18 @@ export class BrowserOperationsRepository implements OperationsRepository {
   async saveEquipment(b: EquipmentBook) {
     const db = await this.conn();
     await done(db.transaction('books', 'readwrite').objectStore('books').put(b));
+  }
+  async home() {
+    const db = await this.conn();
+    const h = (await done(db.transaction('books').objectStore('books').get('home'))) as HomeBook | undefined;
+    if (h) return h;
+    const s = sampleHome();
+    await this.saveHome(s);
+    return s;
+  }
+  async saveHome(h: HomeBook) {
+    const db = await this.conn();
+    await done(db.transaction('books', 'readwrite').objectStore('books').put(h));
   }
   async trips() {
     const db = await this.conn();

@@ -235,3 +235,27 @@ starts without the missing Package 06 register and training content (those works
 - New browser-only store `eos-xc-operations` (books, trips). Nothing is booked, paid, tracked or sent.
 - Evidence: gates all pass (unit 138/138); operations acceptance 120/120 (incl. axe WCAG 2.2 AA, no sideways scroll, 44 px controls at 390/1440 px light and dark, phone area menu); regression 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Live Practice 67/67, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: the branch is not merged; `main` stays at 7a597ad.
+
+## 011-O.1 — Operations Home (TA-001) — review build on branch `011-ops`
+
+- **Operations Home** (`/operations/`, `lib/operations/home.ts`). Team context (All teams / Girls XC / Boys XC) and season.
+- **Organizational readiness:** 13 independent dimensions, each verified ÷ applicable with its own units. "Not applicable" at zero; never averaged. Four come from records:
+  - equipment assignments (unreturned uniform issues ÷ rostered athletes in context)
+  - equipment inspections (current ÷ inspection-required)
+  - competition preparation (authorized lineups ÷ dated upcoming meet × team)
+  - travel preparation (authorized-or-later ÷ upcoming trips)
+- The other nine show "Not connected · TA-0xx", never zero. Each dimension shows how it is counted. The TA-001 §8.2 completion calculator is included.
+- **Operations priorities:** six levels (immediate, due soon, upcoming, recommended, informational, verification needed), each item carrying its stated rule. Sources:
+  - holds, overdue returns, inspections, maintenance and open counts
+  - trips: exceptions, not authorized, conditions, seats, reconciliation
+  - meets within 30 days: lineups not authorized, no trip, undated meets
+- **Owners and acknowledgment:** the owner is the area's assigned coach, except head-coach authority items. Acknowledgment is per coach, persists, and changes no record or priority.
+- **Staff responsibilities:** areas (Equipment, Travel, Competition preparation) are assigned by the head coach and accepted by the assignee. Assignment grants no access.
+- **Briefs and calendar:** daily and weekly briefs are built from the same priorities. The 45-day operations calendar draws on meets, trips, reservations and expected returns.
+- **Preseason checklist (TA-001 §12):** ticking records who ticked an item, not verification.
+- **Storage:** new `home` book in `eos-xc-operations`.
+- **Evidence:**
+  - Gates all pass (unit 146/146).
+  - Operations acceptance 140/140, including Home checks and the axe/overflow/44 px sweep at 390/1440 light/dark.
+  - Regression: 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Live Practice 67/67, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- **Rollback:** not merged; `main` stays at 7a597ad.

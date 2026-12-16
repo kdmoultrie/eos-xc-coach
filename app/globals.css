@@ -4950,3 +4950,167 @@ small.ahead {
 .ops .lineup-tools input:not([type='number']) {
   width: 220px;
 }
+
+/* ---------- Operations Home (011-O.1) ---------- */
+.ops-context {
+  margin: 0;
+  align-self: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.readiness-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.readiness-grid > li {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.readiness-grid > li.planned {
+  background: var(--surface-2);
+  border-style: dashed;
+}
+.readiness-grid small,
+.ops-rule {
+  color: var(--muted);
+  font-size: 12px;
+}
+.readiness-value {
+  font-size: 20px;
+  font-weight: 750;
+}
+.readiness-value small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.readiness-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.readiness-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.readiness-grid details summary,
+.ops-calc summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent-ink, var(--ink));
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.readiness-grid details p {
+  margin: 0;
+  font-size: 12px;
+}
+.ops-board {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.ops-board > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.ops-board > li > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ops-board a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.ops-board .class-chip {
+  justify-self: start;
+}
+.ops-board .level-immediate {
+  border-left-color: var(--danger);
+}
+.ops-board .level-dueSoon,
+.ops-board .level-verification {
+  border-left-color: var(--warning);
+}
+.ops-board .level-upcoming,
+.ops-board .level-recommended {
+  border-left-color: var(--accent);
+}
+.ack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.ack input {
+  width: 22px;
+  height: 22px;
+}
+.ops-calendar {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.ops-calendar li {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.ops-calendar a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+}
+.ops .supp-rows .ack span {
+  white-space: normal;
+}
+.calc-result {
+  font-weight: 700;
+}
+@media (max-width: 600px) {
+  .ops-board > li {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ops-calendar li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+.ops .supp-rows select {
+  min-width: 170px;
+}

@@ -15,7 +15,7 @@ export const OPERATIONS_GROUPS: readonly {
   {
     name: 'Command center',
     areas: [
-      { id: 'home', name: 'Operations Home', pkg: 'TA-001' },
+      { id: 'home', name: 'Operations Home', pkg: 'TA-001', href: '/operations/' },
       { id: 'intelligence', name: 'Operational Intelligence', pkg: 'TA-014' },
     ],
   },

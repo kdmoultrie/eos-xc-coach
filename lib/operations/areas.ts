@@ -1,0 +1,63 @@
+// The Operations destination's 15 areas (EOS-TA-001 §3), grouped as approved. Areas are contextual to
+// Operations, not global navigation. Available areas have a page; the rest show their package.
+export interface OperationsArea {
+  readonly id: string;
+  readonly name: string;
+  readonly pkg: string;
+  readonly href?: string;
+  readonly note?: string;
+}
+
+export const OPERATIONS_GROUPS: readonly {
+  readonly name: string;
+  readonly areas: readonly OperationsArea[];
+}[] = [
+  {
+    name: 'Command center',
+    areas: [
+      { id: 'home', name: 'Operations Home', pkg: 'TA-001' },
+      { id: 'intelligence', name: 'Operational Intelligence', pkg: 'TA-014' },
+    ],
+  },
+  {
+    name: 'Team administration',
+    areas: [
+      { id: 'registration', name: 'Registration & Compliance', pkg: 'TA-002' },
+      { id: 'clearance', name: 'Physicals & Clearance', pkg: 'TA-003' },
+      { id: 'finance', name: 'Team Finance', pkg: 'TA-004' },
+      { id: 'documents', name: 'Documents & Agreements', pkg: 'TA-013' },
+    ],
+  },
+  {
+    name: 'Team resources',
+    areas: [
+      { id: 'equipment', name: 'Equipment & Inventory', pkg: 'TA-005', href: '/operations/equipment/' },
+      { id: 'staff', name: 'Staff Management', pkg: 'TA-010' },
+      { id: 'facilities', name: 'Facilities & Scheduling', pkg: 'TA-011' },
+    ],
+  },
+  {
+    name: 'Competition operations',
+    areas: [
+      {
+        id: 'competition',
+        name: 'Competition Management',
+        pkg: 'TA-007',
+        href: '/competition/',
+        note: 'In Competition',
+      },
+      { id: 'travel', name: 'Travel & Logistics', pkg: 'TA-006', href: '/operations/travel/' },
+      { id: 'hosting', name: 'Meet Hosting', pkg: 'TA-008' },
+    ],
+  },
+  {
+    name: 'Team engagement',
+    areas: [
+      { id: 'volunteers', name: 'Volunteers & Family Support', pkg: 'TA-009' },
+      { id: 'communication', name: 'Team Communication', pkg: 'TA-012' },
+    ],
+  },
+  { name: 'Management', areas: [{ id: 'settings', name: 'Operations Settings', pkg: 'TA-001' }] },
+];
+
+export const ALL_AREAS = OPERATIONS_GROUPS.flatMap((g) => g.areas);

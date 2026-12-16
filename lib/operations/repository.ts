@@ -1,0 +1,93 @@
+// 011-O.4 operations storage: the equipment book and trip records, browser-only until release 012.
+import type { EquipmentBook } from './equipment';
+import { sampleEquipment } from './seed';
+import type { Trip } from './travel';
+
+export interface OperationsRepository {
+  equipment(): Promise<EquipmentBook>;
+  saveEquipment(b: EquipmentBook): Promise<void>;
+  trips(): Promise<Trip[]>;
+  trip(id: string): Promise<Trip | undefined>;
+  saveTrip(t: Trip): Promise<void>;
+}
+
+export class MemoryOperationsRepository implements OperationsRepository {
+  private book: EquipmentBook = sampleEquipment();
+  private rows = new Map<string, Trip>();
+  async equipment() {
+    return this.book;
+  }
+  async saveEquipment(b: EquipmentBook) {
+    this.book = b;
+  }
+  async trips() {
+    return [...this.rows.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
+  async trip(id: string) {
+    return this.rows.get(id);
+  }
+  async saveTrip(t: Trip) {
+    this.rows.set(t.id, t);
+  }
+}
+
+const DB = 'eos-xc-operations';
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, 1);
+    req.onupgradeneeded = () => {
+      req.result.createObjectStore('books', { keyPath: 'id' });
+      req.result.createObjectStore('trips', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function done<T>(req: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export class BrowserOperationsRepository implements OperationsRepository {
+  private db: Promise<IDBDatabase> | null = null;
+  private conn() {
+    this.db ??= openDb();
+    return this.db;
+  }
+  /** The stored book, or the fictional sample on first use (saved so later changes persist). */
+  async equipment() {
+    const db = await this.conn();
+    const b = (await done(db.transaction('books').objectStore('books').get('equipment'))) as
+      EquipmentBook | undefined;
+    if (b) return b;
+    const s = sampleEquipment();
+    await this.saveEquipment(s);
+    return s;
+  }
+  async saveEquipment(b: EquipmentBook) {
+    const db = await this.conn();
+    await done(db.transaction('books', 'readwrite').objectStore('books').put(b));
+  }
+  async trips() {
+    const db = await this.conn();
+    return ((await done(db.transaction('trips').objectStore('trips').getAll())) as Trip[]).sort((a, b) =>
+      a.date.localeCompare(b.date),
+    );
+  }
+  async trip(id: string) {
+    const db = await this.conn();
+    return (await done(db.transaction('trips').objectStore('trips').get(id))) as Trip | undefined;
+  }
+  async saveTrip(t: Trip) {
+    const db = await this.conn();
+    await done(db.transaction('trips', 'readwrite').objectStore('trips').put(t));
+  }
+  /** Removes every operations record on this device (review only). */
+  async clear() {
+    const db = await this.conn();
+    await done(db.transaction('books', 'readwrite').objectStore('books').clear());
+    await done(db.transaction('trips', 'readwrite').objectStore('trips').clear());
+  }
+}

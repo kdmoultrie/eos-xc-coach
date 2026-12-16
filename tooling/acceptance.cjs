@@ -160,12 +160,13 @@ async function openDirectory(page) {
   await navItem(page, 'Intelligence').click();
   await page.waitForTimeout(800);
   check('N2-Intelligence', 0, 'Intelligence opens Coaching Intelligence (011-I)', /Coaching Intelligence/.test(await page.locator('main').innerText()) && !/later cumulative release/.test(await page.locator('main').innerText()));
-  for (const d of ['Operations']) {
-    await gotoHome(page);
-    await navItem(page, d).click();
-    await page.waitForTimeout(250);
+  // Operations opens the 15-area Operations frame from 011-O.4 (two areas built, others marked Planned).
+  await gotoHome(page);
+  await navItem(page, 'Operations').click();
+  await page.waitForTimeout(500);
+  {
     const txt = await page.locator('main').innerText();
-    check('N2-' + d, 0, `${d} shows Planned workspaces`, /Planned/.test(txt) && /later cumulative release/.test(txt));
+    check('N2-Operations', 0, 'Operations opens the Operations frame (011-O.4)', /Equipment & Inventory/.test(txt) && /Travel & Logistics/.test(txt) && /Planned/.test(txt) && !/later cumulative release/.test(txt));
   }
 
   // ---------- Theme ----------

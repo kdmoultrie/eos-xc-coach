@@ -35,14 +35,7 @@ export const PLANNED_WORKSPACES: Readonly<Record<PlannedDestinationId, readonly 
   practice: [],
   intelligence: [],
   competition: [],
-  operations: [
-    'Team Operations',
-    'Registration & Compliance',
-    'Physicals & Clearance',
-    'Team Finance',
-    'Equipment & Inventory',
-    'Meet Host & Volunteers',
-  ],
+  operations: [],
 };
 
 export const destinationHref = (id: DestinationId) => DESTINATIONS.find((d) => d.id === id)!.href;

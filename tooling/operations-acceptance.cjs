@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -71,13 +71,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Nine areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 9 && /In Competition/.test(t),
+    'Ten areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 10 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 6 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 5 &&
       /Planned · TA-014/.test(t) &&
       /Planned · TA-013/.test(t),
   );
@@ -1622,6 +1622,223 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     /closeout recorded/.test(await msg()) && /still open: .*Official results reviewed/.test(await main()),
   );
 
+  // ---------- Meet Hosting (TA-008) ----------
+  await go('operations/meet-hosting/');
+  t = await main();
+  check(
+    'HS1',
+    'Command center: sixteen independent dimensions, no overall score',
+    (await page.locator('.readiness-grid > li').count()) === 16 && /No overall score/.test(t),
+  );
+  await go('operations/meet-hosting/?tab=configuration');
+  check(
+    'HS2',
+    'Schedule flags a start too close to the previous race plus reset',
+    /Too close: 40 of 45 min/.test(await main()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'HS3',
+    'Only the head coach records approvals',
+    await page
+      .locator('.obs-log li', { hasText: 'Emergency action plan' })
+      .getByRole('button', { name: 'Record' })
+      .isDisabled(),
+  );
+  await actAs('Head Coach');
+  const apRow = (n) => page.locator('.obs-log li', { hasText: n });
+  await apRow('Emergency action plan').getByRole('button', { name: 'Record' }).click();
+  await settle();
+  check('HS4', 'An approval needs its reference', /reference/.test(await msg()));
+  for (const [n, r] of [
+    ['Emergency action plan', 'EAP-2027-3'],
+    ['Medical coverage', 'MED-2027-9'],
+    ['Timing provider', 'TIME-2027-12'],
+  ]) {
+    await apRow(n).locator('input').fill(r);
+    await apRow(n).getByRole('button', { name: 'Record' }).click();
+    await settle();
+  }
+  check(
+    'HS5',
+    'References recorded',
+    /recorded \(EAP-2027-3\)/.test(await main()) && /recorded \(TIME-2027-12\)/.test(await main()),
+  );
+  await field('New course description').fill('Reroute around bridge repair');
+  await page.getByRole('button', { name: 'Record new version' }).click();
+  await settle();
+  check(
+    'HS6',
+    'A course change creates a new version needing approval',
+    /needs approval/.test(await msg()) && /Course · version 2/.test(await main()),
+  );
+  await field('Approving authority').fill('Meet referee (fictional)');
+  await field('Approval reference').fill('COURSE-2027-2');
+  await page.getByRole('button', { name: 'Record course approval' }).click();
+  await settle();
+  check('HS7', 'Approval needs a measured distance and its evidence', /measured distance/.test(await msg()));
+  await field('New course description').fill('Reroute around bridge repair, measured');
+  await field('Measured distance (m)').fill('5010');
+  await field('Measurement evidence').fill('Wheel measurement 2027-07-20 (fictional)');
+  await page.getByRole('button', { name: 'Record new version' }).click();
+  await settle();
+  await field('Approving authority').fill('Meet referee (fictional)');
+  await field('Approval reference').fill('COURSE-2027-3');
+  await page.getByRole('button', { name: 'Record course approval' }).click();
+  await settle();
+  check(
+    'HS8',
+    'Course version 3 approved; earlier versions kept',
+    /Course approval recorded/.test(await msg()) && /Course · version 3/.test(await main()),
+  );
+  await go('operations/meet-hosting/?tab=teams');
+  await page.getByLabel('Lakeview High (fictional) disposition').selectOption('accepted');
+  await settle();
+  check(
+    'HS9',
+    'Head coach accepts a team within planned capacity',
+    /Lakeview High \(fictional\): Accepted/.test(await msg()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'HS10',
+    'Assistant coaches cannot record dispositions',
+    await page.getByLabel('Pine Ridge School (fictional) disposition').isDisabled(),
+  );
+  await actAs('Head Coach');
+  t = await page.locator('.ops-main table').innerText();
+  check(
+    'HS11',
+    'Entry capacity counts accepted entries separately from pending',
+    /Varsity girls 5K\s*35\s*13\s*70/.test(t),
+  );
+  await go('operations/meet-hosting/?tab=workforce');
+  await page.getByLabel('Head finish judge state').selectOption('accepted');
+  await settle();
+  check(
+    'HS12',
+    'An official without a verified qualification cannot accept',
+    /verified qualification/.test(await msg()),
+  );
+  await page.getByLabel('Course marshals assigned').fill('12');
+  await settle();
+  check('HS13', 'Volunteer slots update coverage', /34\/42 assigned · 8 uncovered/.test(await main()));
+  await go('operations/meet-hosting/?tab=configuration');
+  for (let k = 0; k < 4; k++) {
+    await page.getByRole('button', { name: /^Move to / }).click();
+    await settle();
+  }
+  check(
+    'HS14',
+    'With approvals and references recorded, the event reaches Execution',
+    /Moved to Execution/.test(await msg()),
+  );
+  await go('operations/meet-hosting/?tab=venue');
+  await page.locator('label.ack', { hasText: 'Finish chute and funnel' }).locator('input').click();
+  await settle();
+  await page.getByRole('button', { name: 'Record decision' }).click();
+  await settle();
+  check(
+    'HS15',
+    'An event decision needs the designated authority and reference',
+    /designated authority/.test(await msg()),
+  );
+  await field('Designated authority').fill('Weather authority (fictional)');
+  await field('Decision reference').fill('WX-0915');
+  await page.getByRole('button', { name: 'Record decision' }).click();
+  await settle();
+  check(
+    'HS16',
+    'Suspension recorded and shown',
+    /Event suspended · Weather authority \(fictional\) \(WX-0915\)/.test(await main()),
+  );
+  await go('operations/meet-hosting/?tab=eventDay');
+  const rc = (n) => page.locator('.obs-log li', { hasText: n });
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Call race' }).click();
+  await settle();
+  check('HS17', 'Races do not advance while the event is suspended', /suspended/.test(await msg()));
+  await go('operations/meet-hosting/?tab=venue');
+  await field('Decision').selectOption('resume');
+  await field('Designated authority').fill('Weather authority (fictional)');
+  await field('Decision reference').fill('WX-0940');
+  await page.getByRole('button', { name: 'Record decision' }).click();
+  await settle();
+  await go('operations/meet-hosting/?tab=eventDay');
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Call race' }).click();
+  await settle();
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Open reporting' }).click();
+  await settle();
+  await actAs('Assistant Coach');
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Authorize start' }).click();
+  await settle();
+  check('HS18', 'Only the head coach records start authorization', /start authorization/.test(await msg()));
+  await actAs('Head Coach');
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Authorize start' }).click();
+  await settle();
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Record actual start' }).click();
+  await settle();
+  check(
+    'HS19',
+    'A scheduled time never starts a race: the actual start is required',
+    /actual start time/.test(await msg()),
+  );
+  await page.getByLabel('Varsity girls 5K actual start').fill('08:04');
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Record actual start' }).click();
+  await settle();
+  await rc('Varsity girls 5K').getByRole('button', { name: 'Record completed' }).click();
+  await settle();
+  check(
+    'HS20',
+    'Race completed with its actual start recorded',
+    /Actual start 08:04/.test(await rc('Varsity girls 5K').innerText()) &&
+      /Completed/.test(await rc('Varsity girls 5K').innerText()),
+  );
+  await go('operations/meet-hosting/?tab=results');
+  await page.getByRole('button', { name: 'Load sample provisional result' }).click();
+  await settle();
+  check('HS21', 'A provisional result needs its source', /source/.test(await msg()));
+  await field('Result source').fill('Timing company export (fictional)');
+  await page.getByRole('button', { name: 'Load sample provisional result' }).click();
+  await settle();
+  check(
+    'HS22',
+    'Provisional result: no awards yet',
+    /Provisional result recorded/.test(await msg()) &&
+      /Awards reference the official result only/.test(await main()),
+  );
+  await page.getByRole('button', { name: 'Authorize official result' }).click();
+  await settle();
+  check('HS23', 'Official result needs the authorizing reference', /authorizing reference/.test(await msg()));
+  await field('Authorizing reference').fill('REF-OFFICIAL-1');
+  await page.getByRole('button', { name: 'Authorize official result' }).click();
+  await settle();
+  t = await main();
+  check(
+    'HS24',
+    'Official result authorized; awards and team scores follow',
+    /Official result authorized/.test(await msg()) &&
+      (await page.locator('.lineup-side .obs-log li').count()) === 10 &&
+      /1\. North Atlanta XC/.test(t) &&
+      /displacers/.test(t),
+  );
+  await go('operations/meet-hosting/?tab=finance');
+  t = await main();
+  check(
+    'HS25',
+    'Finance scenario and break-even (289 admissions at $4.50)',
+    /Projected operating balance/.test(t) &&
+      /289 paid admissions needed · \$4\.50 each/.test(t) &&
+      /never overrides venue capacity/.test(t),
+  );
+  await go('operations/');
+  check(
+    'HS26',
+    'Operations Home shows hosting priorities',
+    /North Atlanta XC Invitational \(fictional\): .*(team registration|volunteer slot|race start)/.test(
+      await main(),
+    ),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -1663,6 +1880,14 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/facilities/?tab=planners', 'fac-planners', '.calc-result'],
     ['operations/facilities/?tab=access', 'fac-access', '.ops-main .panel'],
     ['competition/meet-operations/?meet=c1', 'meet-ops', '.entry-list'],
+    ['operations/meet-hosting/', 'host-command', '.readiness-grid'],
+    ['operations/meet-hosting/?tab=configuration', 'host-config', '.trip-flow'],
+    ['operations/meet-hosting/?tab=teams', 'host-teams', '.ops-main table'],
+    ['operations/meet-hosting/?tab=workforce', 'host-workforce', '.supp-rows'],
+    ['operations/meet-hosting/?tab=venue', 'host-venue', '.brief-plan'],
+    ['operations/meet-hosting/?tab=eventDay', 'host-eventday', '.obs-log'],
+    ['operations/meet-hosting/?tab=results', 'host-results', '.ops-main table'],
+    ['operations/meet-hosting/?tab=finance', 'host-finance', '.calc-result'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

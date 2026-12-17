@@ -438,3 +438,32 @@ starts without the missing Package 06 register and training content (those works
 - **Organizer actions are recorded, never performed.** Storage: `meetops` book in `eos-xc-operations`.
 - Evidence: gates all pass (unit 190/190); operations acceptance 393/393 (23 Meet Operations checks plus its axe/overflow/44 px sweep at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.4 — Meet Hosting & Event Operations (TA-008), cross country — review build on branch `011-ta`
+
+- **New screen:** Meet Hosting (`/operations/meet-hosting/`, `lib/operations/hosting.ts`). The team hosts a fictional XC invitational on the park 5K course, with four races and seven fictional schools.
+- **Command center:** the 16 TA-008 §5.1 dimensions, each with its own measure. Equipment, staff, scoring and communications point to their own areas. There is no overall score.
+- **Configuration:**
+  - 12-phase lifecycle. Leaving authorization needs the hosting approval, sanction and permit recorded. Leaving configuration needs the course approved. Leaving the opening review needs the emergency plan, medical and timing references.
+  - Approvals are recorded by the head coach with references; EOS never seeks or grants them.
+  - Course versions: a change creates a new version needing approval, and approval needs the measured distance and its evidence. Earlier versions are kept.
+  - Race schedule check: a start must clear the previous race's planned occupancy plus the course reset.
+- **Teams and entries:**
+  - Fictional team registrations; the head coach records the disposition. Accepting a team is refused if it would exceed a race's planned entry capacity.
+  - Team check-in.
+  - The organizer never sees a team's internal records.
+- **Officials and volunteers:** officials' qualification, assignment, acceptance and presence are kept separate, and an official without a verified qualification cannot accept. Volunteer slots are slot planning only (TA-009 owns volunteers).
+- **Venue and safety:**
+  - Setup reviews (local notes, not inspections).
+  - Disruption explorer.
+  - Suspend, postpone, cancel and resume are recorded from the designated authority with a reference. EOS never issues an all-clear.
+- **Event day:** races go scheduled → called → reporting → authorized to start (head coach) → in progress (actual start time required) → completed. A scheduled time never starts a race, and nothing advances while the event is suspended. Race cancellation needs the authority and reference.
+- **Results and awards:**
+  - Results go provisional (with a source) → official (head coach, with an authorizing reference) → corrections, with all versions kept. Duplicate bibs are refused.
+  - Team scoring uses the simplified XC convention: five score, sixth and seventh displace, teams with fewer than five runners are unscored, ties break on the sixth runner.
+  - Awards come only from official results.
+- **Event finance:** budget scenario in whole cents (revenue, expenses, balance, margin) and break-even attendance. Team Finance governs.
+- **Operations Home:** hosting priorities (approvals and references outstanding, team registrations awaiting disposition, schedule conflicts, unverified officials, uncovered volunteer slots). Hosting area added to responsibilities.
+- **Operations frame:** 10 areas built, 5 planned.
+- Evidence: gates all pass (unit 200/200); operations acceptance 451/451 (26 hosting checks plus the axe/overflow/44 px sweep on 8 hosting screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

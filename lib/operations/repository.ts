@@ -5,6 +5,7 @@ import { repository as roster } from '../repository';
 import { sampleClearance, type ClearanceBook } from './clearance';
 import { sampleFacilities, type FacilityBook } from './facilities';
 import { sampleFinance, type FinanceBook } from './finance';
+import { sampleHosting, type HostedEvent } from './hosting';
 import { sampleHome, type HomeBook } from './home';
 import { sampleRegistration, type RegistrationBook } from './registration';
 import { sampleStaff, type StaffBook } from './staff';
@@ -28,6 +29,8 @@ export interface OperationsRepository {
   saveFacilities(b: FacilityBook): Promise<void>;
   meetops(): Promise<MeetOpsBook>;
   saveMeetOps(b: MeetOpsBook): Promise<void>;
+  hosting(): Promise<HostedEvent>;
+  saveHosting(e: HostedEvent): Promise<void>;
   trips(): Promise<Trip[]>;
   trip(id: string): Promise<Trip | undefined>;
   saveTrip(t: Trip): Promise<void>;
@@ -75,6 +78,13 @@ export class MemoryOperationsRepository implements OperationsRepository {
   }
   async saveMeetOps(b: MeetOpsBook) {
     this.mo = b;
+  }
+  private host: HostedEvent = sampleHosting();
+  async hosting() {
+    return this.host;
+  }
+  async saveHosting(e: HostedEvent) {
+    this.host = e;
   }
   async saveClearance(b: ClearanceBook) {
     this.cl = b;
@@ -188,6 +198,12 @@ export class BrowserOperationsRepository implements OperationsRepository {
   }
   saveMeetOps(b: MeetOpsBook) {
     return this.putBook(b);
+  }
+  hosting() {
+    return this.book<HostedEvent>('hosting', sampleHosting);
+  }
+  saveHosting(e: HostedEvent) {
+    return this.putBook(e);
   }
   async home() {
     const db = await this.conn();

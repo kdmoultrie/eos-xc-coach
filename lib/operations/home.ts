@@ -8,6 +8,7 @@ import { activeRestrictions, docState, renewal, type ClearanceBook } from './cle
 import type { EquipmentBook } from './equipment';
 import { affected, conflicts as facilityConflicts, type FacilityBook } from './facilities';
 import { CATEGORIES, CATEGORY_LABEL, account, position, type FinanceBook } from './finance';
+import { APPROVAL_LABEL, scheduleIssues, type HostedEvent } from './hosting';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
 import { TRAINING_GROUPS } from '../planning/practice';
@@ -106,6 +107,7 @@ export interface HomeInput {
   readonly staff?: StaffBook;
   readonly facilities?: FacilityBook;
   readonly meetops?: MeetOpsBook;
+  readonly hosting?: HostedEvent;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
@@ -305,13 +307,22 @@ export function readiness(x: HomeInput): Dimension[] {
 // ---------- Responsibilities ----------
 
 export type Area =
-  'registration' | 'clearance' | 'finance' | 'staff' | 'facilities' | 'equipment' | 'travel' | 'competition';
+  | 'registration'
+  | 'clearance'
+  | 'finance'
+  | 'staff'
+  | 'facilities'
+  | 'hosting'
+  | 'equipment'
+  | 'travel'
+  | 'competition';
 export const AREAS: readonly Area[] = [
   'registration',
   'clearance',
   'finance',
   'staff',
   'facilities',
+  'hosting',
   'equipment',
   'travel',
   'competition',
@@ -322,6 +333,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   finance: 'Team Finance',
   staff: 'Staff & Credentials',
   facilities: 'Facilities & Scheduling',
+  hosting: 'Meet Hosting',
   equipment: 'Equipment & Inventory',
   travel: 'Travel & Logistics',
   competition: 'Competition preparation',
@@ -355,6 +367,7 @@ export function sampleHome(): HomeBook {
       { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'facilities', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'hosting', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
       { area: 'travel', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'competition', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
@@ -682,6 +695,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.staff) out.push(...staffPriorities(x, x.staff, owner('staff')));
   if (x.facilities) out.push(...facilityPriorities(x, x.facilities, owner('facilities')));
   if (x.meetops) out.push(...meetPriorities(x, x.meetops, owner('competition')));
+  if (x.hosting) out.push(...hostingPriorities(x, x.hosting, owner('hosting')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1196,5 +1210,78 @@ function meetPriorities(x: HomeInput, b: MeetOpsBook, own: string): OpsPriority[
         href,
       });
   }
+  return out;
+}
+
+function hostingPriorities(x: HomeInput, e: HostedEvent, own: string): OpsPriority[] {
+  if (e.interruption === 'cancelled' || ['closeout', 'learning'].includes(e.phase)) return [];
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/meet-hosting/?tab=${tab}`;
+  const days = daysBetween(x.today, e.date);
+  const missing = e.approvals.filter((a) => !a.recorded);
+  if (missing.length)
+    out.push({
+      id: 'host-approvals',
+      level: days <= 30 ? 'dueSoon' : 'upcoming',
+      area: 'hosting',
+      title: `${e.name}: ${plural(missing.length, 'approval or reference', 'approvals or references')} not recorded`,
+      detail: missing.map((a) => APPROVAL_LABEL[a.kind]).join(', '),
+      owner: HEAD,
+      due: e.date,
+      rule: 'Hosting approvals and safety, medical and timing references the opening review needs: due soon within 30 days of the event.',
+      href: href('configuration'),
+    });
+  const pending = e.teams.filter((t) => t.state === 'submitted' || t.state === 'underReview').length;
+  if (pending)
+    out.push({
+      id: 'host-teams',
+      level: 'verification',
+      area: 'hosting',
+      title: `${e.name}: ${plural(pending, 'team registration')} awaiting a disposition`,
+      detail: 'Accept, waitlist or reject against planned capacity.',
+      owner: HEAD,
+      due: null,
+      rule: 'Team registrations submitted or under review.',
+      href: href('teams'),
+    });
+  const sched = scheduleIssues(e).length;
+  if (sched)
+    out.push({
+      id: 'host-schedule',
+      level: 'dueSoon',
+      area: 'hosting',
+      title: `${e.name}: ${plural(sched, 'race start')} too close to the previous race`,
+      detail: 'Starts need the previous race’s planned occupancy plus course reset.',
+      owner: own,
+      due: null,
+      rule: 'Race starts earlier than the previous start plus its planned duration and reset.',
+      href: href('configuration'),
+    });
+  const unq = e.officials.filter((o) => o.state !== 'withdrawn' && o.qualification === 'unverified').length;
+  if (unq)
+    out.push({
+      id: 'host-officials',
+      level: 'verification',
+      area: 'hosting',
+      title: `${e.name}: ${plural(unq, 'official')} without a verified qualification`,
+      detail: 'Availability never substitutes for a required qualification.',
+      owner: own,
+      due: null,
+      rule: 'Assigned or proposed officials whose role needs a qualification that is not verified.',
+      href: href('workforce'),
+    });
+  const gap = e.crews.reduce((n, c) => n + Math.max(0, c.required - c.assigned), 0);
+  if (gap)
+    out.push({
+      id: 'host-volunteers',
+      level: 'upcoming',
+      area: 'hosting',
+      title: `${e.name}: ${plural(gap, 'volunteer slot')} uncovered`,
+      detail: 'Slot planning only.',
+      owner: own,
+      due: e.date,
+      rule: 'Required volunteer slots minus assigned slots across crews.',
+      href: href('workforce'),
+    });
   return out;
 }

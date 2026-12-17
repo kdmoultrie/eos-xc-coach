@@ -52,7 +52,7 @@ export const OPERATIONS_GROUPS: readonly {
         note: 'In Competition',
       },
       { id: 'travel', name: 'Travel & Logistics', pkg: 'TA-006', href: '/operations/travel/' },
-      { id: 'hosting', name: 'Meet Hosting', pkg: 'TA-008' },
+      { id: 'hosting', name: 'Meet Hosting', pkg: 'TA-008', href: '/operations/meet-hosting/' },
     ],
   },
   {

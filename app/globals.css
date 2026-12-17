@@ -5291,3 +5291,20 @@ small.ahead {
   max-height: 520px;
   overflow-y: auto;
 }
+
+/* ---------- Meet Hosting (011-TA.4) ---------- */
+.ops .panel > button + .panel-detail,
+.ops .panel > .primary + small {
+  display: block;
+  margin-top: 10px;
+}
+.ops .supp-rows input[type='number'] {
+  width: 90px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}

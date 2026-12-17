@@ -76,3 +76,13 @@ Merged to main (a09940a) on 16 Dec 2026 on the founder's decision "Merge O.1 to 
 - Coach and staff side only; family actions are placeholders; nothing is sent, signed or verified outside the app.
 - Cross country only for TA-007 and TA-008.
 - Built on a fresh branch; merged after acceptance.
+
+## Release 011-TA — Operations TA.1 to TA.8 (TA-007 to TA-014), merged
+
+Merged to main (fast-forward to 977f595) on 17 Dec 2026 on the founder's instruction "merge", after review of the `011-ta` branch reports.
+
+- Slices: 011-TA.1 Staff & Credentials (TA-010); 011-TA.2 Facilities & Scheduling (TA-011); 011-TA.3 Meet Operations in Competition (TA-007); 011-TA.4 Meet Hosting (TA-008); 011-TA.5 Volunteers & Family Support (TA-009); 011-TA.6 Documents & Agreements (TA-013); 011-TA.7 Team Communication (TA-012, nothing sent); 011-TA.8 Administrative & Operational Intelligence (TA-014, rules and placeholders, no XC Intelligence connection).
+- Terms (16 Dec rulings): fictional, browser-only records; coach and staff side only; cross country only for TA-007 and TA-008. TA-015 and the Team Administration consolidation were not received and are not built.
+- Evidence at merge (011-TA.8, identical tree): gates pass; unit 241/241; Operations 686/686 (full sweep at 390/1440, light/dark); Competition 96/96; Live Competition 57/57; Live Practice 67/67; 007R 59/59; Intelligence 43/43; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
+- Rollback: reset main to 994d49a (the merge was a fast-forward; tags 011-TA.1 to 011-TA.8 mark each slice).
+- Open: Operations Settings (TA-001) is the only planned Operations area; the 011-TA.7 spacing follow-up was re-verified by gates and functional checks, not the visual sweep; a separate founder acceptance after reviewing the live site is not yet recorded.

@@ -219,6 +219,103 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   await actAs('Head Coach');
   await page.getByLabel('Travel & Logistics owner').selectOption({ label: 'Head Coach' });
   await settle();
+
+  // ---------- Delegation and role scope (TA-015 D092) ----------
+  const actor = () =>
+    page.locator('label.field', { hasText: 'Acting as' }).locator('select').first().inputValue();
+  await actAs('Assistant Coach');
+  await settle();
+  check(
+    'DG1',
+    'The assistant sees areas not assigned to them as Not delegated; Equipment stays open',
+    (await page.locator('.ops-nav .ops-denied').count()) === 10 &&
+      (await page.locator('.ops-nav a', { hasText: 'Equipment & Inventory' }).count()) === 1 &&
+      /not delegated to you are not shown/.test(await main()),
+  );
+  await go('operations/finance/');
+  t = await main();
+  check(
+    'DG2',
+    'Opening a non-delegated area directly shows Not delegated, not its records',
+    /Not delegated/.test(t) &&
+      /has not been assigned to Assistant Coach/.test(t) &&
+      (await page.locator('.ops-main .readiness-grid, .ops-main table').count()) === 0,
+  );
+  check('DG3', 'Acting as carries across Operations pages', (await actor()) === 'coach-asst');
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForTimeout(300);
+  await page.addScriptTag({ content: axeSrc });
+  const dgAxe = await page.evaluate(async () =>
+    (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(
+      (x) => `${x.id}×${x.nodes.length}`,
+    ),
+  );
+  const dgOv = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  const dgMenu = await page.locator('.ops-menu option', { hasText: '(not delegated)' }).count();
+  check(
+    'DG3b',
+    'Not delegated state at 390 px: WCAG AA, no sideways scroll, menu marks areas not delegated',
+    dgAxe.length === 0 && dgOv <= 0 && dgMenu === 10,
+    `${dgAxe.join(', ')} ov=${dgOv} menu=${dgMenu}`,
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await go('competition/meet-operations/');
+  check(
+    'DG4',
+    'Meet Operations follows the Competition preparation assignment',
+    /Not delegated/.test(await main()) && /Competition preparation/.test(await main()),
+  );
+  await go('competition/lineup-builder/');
+  check('DG5', 'Standard coaching is not gated', !/has not been assigned to/.test(await main()));
+  await go('operations/intelligence/');
+  check(
+    'DG6',
+    'Operational Intelligence counts withheld items instead of showing them',
+    /from areas not delegated to you are not shown/.test(await main()),
+  );
+  await go('operations/');
+  await actAs('Head Coach');
+  await settle();
+  check('DG7', 'The head coach sees every area', (await page.locator('.ops-nav .ops-denied').count()) === 0);
+  await page.getByLabel('Team Finance owner').selectOption({ label: 'Assistant Coach' });
+  await settle();
+  await actAs('Assistant Coach');
+  await go('operations/finance/');
+  check(
+    'DG8',
+    'Assigning an area delegates it to the assistant',
+    !/has not been assigned to/.test(await main()) &&
+      (await page.locator('.ops-nav a', { hasText: 'Team Finance' }).count()) === 1,
+  );
+  // Delegate the remaining areas so the area checks below keep testing head-coach-only actions.
+  await go('operations/');
+  await actAs('Head Coach');
+  for (const area of [
+    'Registration & Compliance',
+    'Physicals & Clearance',
+    'Documents & Agreements',
+    'Staff & Credentials',
+    'Facilities & Scheduling',
+    'Travel & Logistics',
+    'Meet Hosting',
+    'Volunteers & Family Support',
+    'Team Communication',
+    'Competition preparation',
+  ]) {
+    await page.getByLabel(`${area} owner`).selectOption({ label: 'Assistant Coach' });
+    await page.waitForTimeout(250);
+  }
+  await actAs('Assistant Coach');
+  await settle();
+  check(
+    'DG9',
+    'With every area assigned the assistant has no Not delegated area',
+    (await page.locator('.ops-nav .ops-denied').count()) === 0,
+  );
+  await actAs('Head Coach');
+  await settle();
   await page.locator('.ops-nav a', { hasText: 'Equipment & Inventory' }).click();
   await page.waitForURL(/operations\/equipment/);
   await page.waitForTimeout(700);

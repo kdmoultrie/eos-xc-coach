@@ -50,6 +50,7 @@ import { SNAPSHOT_DATE } from '../../lib/snapshot';
 import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { OperationsLayout } from './shared';
+import { useOpsActor } from './delegation';
 
 type Tab = 'overview' | 'registry' | 'uniforms' | 'reservations' | 'count' | 'replacement';
 const TABS: [Tab, string, typeof Boxes][] = [
@@ -71,7 +72,7 @@ export function EquipmentInventory() {
   const router = useRouter();
   const pathname = usePathname();
   const [book, setBook] = useState<EquipmentBook | null>(null);
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[1].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<Msg>(null);
   const actor = SAMPLE_COACHES.find((x) => x.id === actorId)!;
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'overview') as Tab;

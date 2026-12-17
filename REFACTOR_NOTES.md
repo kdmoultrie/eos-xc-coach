@@ -557,3 +557,15 @@ starts without the missing Package 06 register and training content (those works
 - **Operations frame:** 14 areas built; only Operations Settings (TA-001) remains planned.
 - Evidence: gates all pass (unit 241/241); operations acceptance 686/686 (23 intelligence checks plus the axe/overflow/44 px sweep on 8 intelligence screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA15.A — Delegation and role scope (TA15-D091–D094, D020) — review build on branch `011-ta15`
+
+- **Rule:** the head coach has every Operations area. An assistant coach works in an area only when the head coach assigns it on Operations Home (`lib/operations/delegation.ts`); delegation starts at assignment. Operations Home and Operational Intelligence stay open and show only delegated areas. Standard coaching (practice, athletes, lineups, Competition) is never gated; Meet Operations follows the Competition preparation assignment.
+- **Shared acting coach:** "Acting as" is now one choice across Operations pages and Meet Operations (kept on this device), so a gate can't be sidestepped by changing page. Equipment and Travel no longer default to the assistant; every page starts as Head Coach.
+- **Navigation:** areas not delegated show "Not delegated" and are not links; the phone menu marks them "(not delegated)". Opening one directly shows the Not delegated state with Acting as and a link to Operations Home, never the area's records.
+- **Operations Home:** for the assistant, readiness measures, priorities and calendar items are limited to delegated areas, and a note counts what is withheld. Assigning an area updates open pages immediately. The assignment note now says an assistant works only in assigned areas.
+- **Operational Intelligence:** findings, readiness, dependencies, deadlines, recommendations, war-room workstreams and indicators are limited to delegated areas, each with a withheld count.
+- **Limit:** enforced by the app in this browser build; server-side authorization (TA15-D096) remains not executed.
+- **Tests:** the Operations suite delegates the remaining areas to the assistant after the new checks, so existing "only the head coach" checks still test the same rules.
+- Evidence: gates all pass (unit 246/246); operations acceptance 696/696 (10 delegation checks including the Not delegated state at 390 px with axe and overflow, plus the full sweep); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 50325d0.

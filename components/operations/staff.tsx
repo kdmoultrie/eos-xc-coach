@@ -48,6 +48,7 @@ import { SNAPSHOT_DATE, longDate } from '../../lib/snapshot';
 import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { OperationsLayout } from './shared';
+import { useOpsActor } from './delegation';
 
 type Tab = 'command' | 'registry' | 'credentials' | 'qualifications' | 'coverage' | 'delegations' | 'access';
 const TABS: [Tab, string, typeof Users][] = [
@@ -80,7 +81,7 @@ export function StaffCredentials() {
   const router = useRouter();
   const pathname = usePathname();
   const [book, setBook] = useState<StaffBook | null>(null);
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[0].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const actor = SAMPLE_COACHES.find((c) => c.id === actorId)!;
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'command') as Tab;

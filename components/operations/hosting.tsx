@@ -62,6 +62,7 @@ import { longDate } from '../../lib/snapshot';
 import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { OperationsLayout } from './shared';
+import { useOpsActor } from './delegation';
 
 type Tab = 'command' | 'configuration' | 'teams' | 'workforce' | 'venue' | 'eventDay' | 'results' | 'finance';
 const TABS: [Tab, string, typeof Gauge][] = [
@@ -90,7 +91,7 @@ export function MeetHosting() {
   const router = useRouter();
   const pathname = usePathname();
   const [ev, setEv] = useState<HostedEvent | null>(null);
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[0].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const actor = SAMPLE_COACHES.find((c) => c.id === actorId)!;
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'command') as Tab;

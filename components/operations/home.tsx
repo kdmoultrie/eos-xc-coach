@@ -51,6 +51,8 @@ import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { STORE_BLOCKED, usePlanningStore } from '../planning/records';
 import { OperationsLayout } from './shared';
+import { notifyDelegationChanged, useOpsActor } from './delegation';
+import { DIM_AREA, areaOfHref, delegatedAreas, scoped } from '../../lib/operations/delegation';
 
 const coach = (id: string) => SAMPLE_COACHES.find((c) => c.id === id)?.name ?? id;
 
@@ -73,7 +75,7 @@ export function OperationsHome() {
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[0].id);
+  const [actorId, setActorId] = useOpsActor();
   const [filter, setFilter] = useState<Level | 'all'>('all');
   const [briefKind, setBriefKind] = useState<'daily' | 'weekly'>('daily');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -161,11 +163,16 @@ export function OperationsHome() {
     documents,
     communications,
   };
-  const dims = readiness(input);
-  const ps = opsPriorities(input, home);
+  // TA15-D092: an assistant sees only the areas assigned to them; the rest is counted, not shown.
+  const deleg = delegatedAreas(home, actor);
+  const dimScope = scoped(deleg, readiness(input), (d) => DIM_AREA[d.id]);
+  const psScope = scoped(deleg, opsPriorities(input, home), (p) => p.area);
+  const dims = dimScope.shown;
+  const ps = psScope.shown;
+  const withheld = dimScope.withheld + psScope.withheld;
   const acks = new Set(home.acks[actor.id] ?? []);
   const shown = filter === 'all' ? ps : ps.filter((p) => p.level === filter);
-  const cal = operationsCalendar(input);
+  const cal = scoped(deleg, operationsCalendar(input), (c) => areaOfHref(c.href)).shown;
   const br = brief(ps, SNAPSHOT_DATE, briefKind);
   const stamp = () => ({ by: actor.id, at: new Date().toISOString() });
   const save = async (f: (h: HomeBook) => HomeBook, ok: string) => {
@@ -173,6 +180,7 @@ export function OperationsHome() {
       const next = f(home);
       await repo.saveHome(next);
       setHome(next);
+      notifyDelegationChanged();
       setMsg(ok ? { tone: 'ok', text: ok } : null);
     } catch (e) {
       setMsg({ tone: 'error', text: e instanceof RecordError ? e.message : (e as Error).message });
@@ -199,6 +207,12 @@ export function OperationsHome() {
           <ActingAs actorId={actorId} onChange={setActorId} />
         </div>
         {msg && <p className={`builder-message ${msg.tone}`}>{msg.text}</p>}
+        {withheld > 0 && (
+          <p className="ops-context scope-note" role="status">
+            Showing the areas assigned to {actor.name}. {withheld} measures and priorities from areas not
+            delegated to you are not shown.
+          </p>
+        )}
 
         <div className="comp-grid wide-left">
           <Panel title="Operations brief" icon={<Newspaper size={18} />} detail={`${br.length} items`}>
@@ -277,8 +291,8 @@ export function OperationsHome() {
             </ul>
             <small className="panel-detail">
               Only the head coach assigns areas; the assigned coach accepts. Authorizing trips and lineups and
-              releasing safety holds stay with the head coach whoever owns the area. An assignment grants no
-              access to other records.
+              releasing safety holds stay with the head coach whoever owns the area. An assistant coach works
+              only in areas assigned to them; an assignment grants nothing beyond its area.
             </small>
           </Panel>
         </div>

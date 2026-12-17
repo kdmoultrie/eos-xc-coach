@@ -62,6 +62,7 @@ import { SNAPSHOT_DATE, longDate } from '../../lib/snapshot';
 import { Panel } from '../design';
 import { STORE_BLOCKED } from '../planning/records';
 import { ActingAs, CompetitionTabs, MeetPicker, STORE_LOADING, useCompetition } from './shared';
+import { useOpsActor } from '../operations/delegation';
 
 type Section = 'entries' | 'participation' | 'scratches' | 'results' | 'closeout';
 const SECTIONS: [Section, string, typeof Flag][] = [
@@ -94,7 +95,7 @@ export function MeetOperations() {
   const [fin, setFin] = useState<FinanceBook | null>(null);
   const [day, setDay] = useState<RaceDay | null>(null);
   const [section, setSection] = useState<Section>('entries');
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[0].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const actor = SAMPLE_COACHES.find((x) => x.id === actorId)!;
   const meetId = c.meet?.id;

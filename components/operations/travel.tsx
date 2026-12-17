@@ -70,6 +70,7 @@ import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { STORE_BLOCKED, usePlanningStore } from '../planning/records';
 import { OperationsLayout } from './shared';
+import { useOpsActor } from './delegation';
 
 type Tab = 'overview' | 'roster' | 'transport' | 'itinerary' | 'budget' | 'equipment' | 'day' | 'exceptions';
 const TABS: [Tab, string, typeof Bus][] = [
@@ -98,7 +99,7 @@ export function TravelLogistics() {
   const [lineups, setLineups] = useState<readonly PlanVersion<'lineup'>[]>([]);
   const [trips, setTrips] = useState<Trip[] | null>(null);
   const [book, setBook] = useState<EquipmentBook | null>(null);
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[1].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<Msg>(null);
   const actor = SAMPLE_COACHES.find((x) => x.id === actorId)!;
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'overview') as Tab;

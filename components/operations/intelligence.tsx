@@ -74,6 +74,17 @@ import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { STORE_BLOCKED, usePlanningStore } from '../planning/records';
 import { OperationsLayout } from './shared';
+import { useOpsActor } from './delegation';
+import {
+  DEP_AREA,
+  DIM_AREA,
+  INDICATOR_AREA,
+  allowed,
+  areaOfSource,
+  delegatedAreas,
+  scoped,
+  type Delegation,
+} from '../../lib/operations/delegation';
 
 type Tab =
   | 'command'
@@ -108,6 +119,7 @@ const classTone = (c: Classification) =>
   c === 'critical' ? 'ob-open' : c === 'info' ? 'ob-na' : 'ob-review';
 type Act = (f: (b: IntelBook) => IntelBook, ok: string) => Promise<boolean>;
 interface P {
+  deleg: Delegation;
   x: IntelInput;
   book: IntelBook;
   act: Act;
@@ -145,7 +157,7 @@ export function OperationalIntelligence() {
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
-  const [actorId, setActorId] = useState(SAMPLE_COACHES[0].id);
+  const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const actor = SAMPLE_COACHES.find((c) => c.id === actorId)!;
   const tab = (TABS.find(([t]) => t === params.get('tab'))?.[0] ?? 'command') as Tab;
@@ -220,7 +232,8 @@ export function OperationalIntelligence() {
       return false;
     }
   };
-  const p: P = { x: input, book, act, role: actor.role, stamp };
+  const deleg = delegatedAreas(input.home, actor);
+  const p: P = { x: input, deleg, book, act, role: actor.role, stamp };
   return (
     <OperationsLayout current="intelligence">
       <div className="comp-page ops">
@@ -251,12 +264,12 @@ export function OperationalIntelligence() {
         </div>
         {msg && <p className={`builder-message ${msg.tone}`}>{msg.text}</p>}
         {tab === 'command' && <Command {...p} go={go} />}
-        {tab === 'readiness' && <Readiness x={input} />}
+        {tab === 'readiness' && <Readiness x={input} deleg={deleg} />}
         {tab === 'findings' && <Findings {...p} initial={params.get('finding')} />}
         {tab === 'dependencies' && <Dependencies {...p} />}
         {tab === 'decisions' && <Decisions {...p} />}
         {tab === 'forecasting' && <Forecasting {...p} />}
-        {tab === 'performance' && <Performance x={input} />}
+        {tab === 'performance' && <Performance x={input} deleg={deleg} />}
         {tab === 'access' && <Access />}
         <small className="review-only">
           Derived from fictional Operations records on this device. Intelligence explains and organizes; each
@@ -267,9 +280,12 @@ export function OperationalIntelligence() {
   );
 }
 
-function Command({ x, book, go }: P & { go: (t: Tab, extra?: Record<string, string>) => void }) {
-  const fs = findings(x);
-  const dep = meetDependencies(x, book.links);
+function Command({ x, deleg, book, go }: P & { go: (t: Tab, extra?: Record<string, string>) => void }) {
+  const fsc = scoped(deleg, findings(x), (f) => f.area);
+  const fs = fsc.shown;
+  const depAll = meetDependencies(x, book.links);
+  const dep = { ...depAll, deps: depAll.deps.filter((d) => allowed(deleg, DEP_AREA[d.id])) };
+  const withheld = fsc.withheld + depAll.deps.length - dep.deps.length;
   const open = dep.deps.filter((d) => ['unresolved', 'unknown', 'partial'].includes(d.status));
   const recs = recommendations(fs, TODAY);
   const pending =
@@ -290,6 +306,7 @@ function Command({ x, book, go }: P & { go: (t: Tab, extra?: Record<string, stri
   return (
     <>
       <Panel title="Operational intelligence brief" icon={<Gauge size={18} />} detail={longDate(TODAY)}>
+        <ScopeNote n={withheld} />
         <ul className="doc-tiles">
           {tiles.map(([label, v, t]) => (
             <li key={label}>
@@ -338,11 +355,13 @@ function Command({ x, book, go }: P & { go: (t: Tab, extra?: Record<string, stri
   );
 }
 
-function Readiness({ x }: { x: IntelInput }) {
-  const ds = readiness16(x);
+function Readiness({ x, deleg }: { x: IntelInput; deleg: Delegation }) {
+  const dsc = scoped(deleg, readiness16(x), (d) => DIM_AREA[d.id]);
+  const ds = dsc.shown;
   const c = statusCounts(ds);
   return (
     <Panel title="Sixteen readiness dimensions" icon={<Radar size={18} />} detail={TEAM_LABEL[x.team]}>
+      <ScopeNote n={dsc.withheld} />
       <p className="calc-result" role="status">
         {c.confirmed} confirmed · {c.open} unresolved, partial or unknown · {c.restricted} restricted ·{' '}
         {c.notApplicable} not applicable
@@ -382,8 +401,9 @@ function Readiness({ x }: { x: IntelInput }) {
   );
 }
 
-function Findings({ x, book, act, role, stamp, initial }: P & { initial: string | null }) {
-  const fs = findings(x);
+function Findings({ x, deleg, book, act, role, stamp, initial }: P & { initial: string | null }) {
+  const fsc = scoped(deleg, findings(x), (f) => f.area);
+  const fs = fsc.shown;
   const [cls, setCls] = useState<Classification | 'all'>('all');
   const list = cls === 'all' ? fs : fs.filter((f) => f.classification === cls);
   const [sel, setSel] = useState<string | null>(initial);
@@ -408,6 +428,7 @@ function Findings({ x, book, act, role, stamp, initial }: P & { initial: string 
     <>
       <div className="comp-grid wide-left">
         <Panel title="Findings" icon={<ShieldAlert size={18} />} detail={`${list.length} shown`}>
+          <ScopeNote n={fsc.withheld} />
           <label className="field">
             <span>Classification</span>
             <select value={cls} onChange={(e) => setCls(e.target.value as 'all')}>
@@ -660,12 +681,15 @@ function Findings({ x, book, act, role, stamp, initial }: P & { initial: string 
   );
 }
 
-function Dependencies({ x, book, act }: P) {
-  const { meet, deps } = meetDependencies(x, book.links);
+function Dependencies({ x, deleg, book, act }: P) {
+  const { meet, deps: allDeps } = meetDependencies(x, book.links);
+  const deps = allDeps.filter((d) => allowed(deleg, DEP_AREA[d.id]));
   const name = (id: string) => deps.find((d) => d.id === id)?.label ?? id;
   const [from, setFrom] = useState('itinerary');
   const [to, setTo] = useState('staff');
-  const dl = deadlines(x);
+  const dlc = scoped(deleg, deadlines(x), (d) => areaOfSource(d.source));
+  const dl = dlc.shown;
+  const withheld = allDeps.length - deps.length + dlc.withheld;
   return (
     <div className="comp-grid wide-left">
       <Panel
@@ -673,6 +697,7 @@ function Dependencies({ x, book, act }: P) {
         icon={<GitBranch size={18} />}
         detail={meet ? longDate(meet.date) : 'No upcoming competition'}
       >
+        <ScopeNote n={withheld} />
         <ul className="obs-log">
           {deps.map((d) => (
             <li key={d.id}>
@@ -713,7 +738,7 @@ function Dependencies({ x, book, act }: P) {
         <button
           type="button"
           className="secondary"
-          onClick={() => act((b) => addLink(b, deps, from, to), 'Dependency added.')}
+          onClick={() => act((b) => addLink(b, allDeps, from, to), 'Dependency added.')}
         >
           Add dependency
         </button>
@@ -764,8 +789,9 @@ function Dependencies({ x, book, act }: P) {
   );
 }
 
-function Decisions({ x, book, act, role, stamp }: P) {
-  const fs = findings(x);
+function Decisions({ x, deleg, book, act, role, stamp }: P) {
+  const fsc = scoped(deleg, findings(x), (f) => f.area);
+  const fs = fsc.shown;
   const recs = recommendations(fs, TODAY);
   const [note, setNote] = useState<Record<string, string>>({});
   const [ref, setRef] = useState<Record<string, string>>({});
@@ -779,6 +805,7 @@ function Decisions({ x, book, act, role, stamp }: P) {
           icon={<ClipboardList size={18} />}
           detail={`${recs.length} recommendations`}
         >
+          <ScopeNote n={fsc.withheld} />
           <ul className="obs-log">
             {recs.map((r) => {
               const d = book.recs[r.id];
@@ -1181,14 +1208,16 @@ function Forecasting({ book, act, role, stamp }: P) {
   );
 }
 
-function Performance({ x }: { x: IntelInput }) {
-  const ind = indicators(x);
+function Performance({ x, deleg }: { x: IntelInput; deleg: Delegation }) {
+  const indc = scoped(deleg, indicators(x), (z) => INDICATOR_AREA[z.id]);
+  const ind = indc.shown;
   const [bm, setBm] = useState({ a: 120, ah: 24, b: 80, bh: 20 });
   const ta = throughput(bm.a, bm.ah);
   const tb = throughput(bm.b, bm.bh);
   return (
     <div className="comp-grid wide-left">
       <Panel title="Operational indicators" icon={<Activity size={18} />}>
+        <ScopeNote n={indc.withheld} />
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Indicators">
           <table className="prescriptions">
             <thead>
@@ -1275,4 +1304,13 @@ function Access() {
       </small>
     </Panel>
   );
+}
+
+/** Restricted-state note (TA15-D020): what is withheld is counted, never shown. */
+function ScopeNote({ n }: { n: number }) {
+  return n > 0 ? (
+    <p className="ops-context scope-note" role="status">
+      {n} item{n === 1 ? '' : 's'} from areas not delegated to you {n === 1 ? 'is' : 'are'} not shown.
+    </p>
+  ) : null;
 }

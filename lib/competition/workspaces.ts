@@ -65,6 +65,12 @@ export const COMPETITION_WORKSPACES: readonly CompetitionWorkspace[] = [
     href: '/competition/championship/',
   },
   {
+    id: 'meetops',
+    name: 'Meet Operations',
+    note: 'Registration, entries, scratches, results and closeout',
+    href: '/competition/meet-operations/',
+  },
+  {
     id: 'live',
     name: 'Live Competition',
     note: 'Race-day check-in, timing and reconciliation',

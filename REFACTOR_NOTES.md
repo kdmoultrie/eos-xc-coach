@@ -406,3 +406,35 @@ starts without the missing Package 06 register and training content (those works
 - **Fix:** cancelled rows keep their contrast; they now use a neutral side bar instead of fading.
 - Evidence: gates all pass (unit 181/181); operations acceptance 366/366 (facility checks plus the axe/overflow/44 px sweep on 6 facility screens at 390/1440 light/dark); regression Live Practice 67/67, 007R 59/59, intelligence 43/43, live competition 57/57, competition 96/96, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.3 — Competition & Meet Operations (TA-007), extending Competition — review build on branch `011-ta`
+
+- **New Competition workspace:** Meet Operations (`/competition/meet-operations/`, `lib/competition/meetops.ts`). Competition now has 13 workspaces (competition CC4 updated). Cross country only, per the founder ruling.
+- **Registration and entries:**
+  - Meet registration (not started → preparing → submitted with evidence → organizer confirmation recorded by the head coach with a reference) is kept separate from athlete entries.
+  - Entries follow the authorized lineups as drafts. A draft is dropped if the athlete leaves the lineup, but a submitted or accepted entry is kept as "revision pending".
+  - Drafts are prepared, then recorded as submitted with evidence. A submitted entry is never accepted until the head coach records the organizer's disposition (accepted or waitlisted) with a reference.
+- **Participation review (TA-007 §14):** five dependencies per entered athlete, each from its own record:
+  - Registration (TA-002)
+  - Medical competition status (TA-003)
+  - Organizer acceptance
+  - Travel (TA-006: selected, permission recorded, trip authorized)
+  - Lineup authorization
+  
+  They are never combined, a fee balance is never a dependency, and the review grants nothing.
+- **Scratches and substitutions:**
+  - Proposed → head-coach approved → submitted with evidence → organizer acknowledged or declined, with a reference.
+  - The original entry is kept as scratched and the substitute is recorded as accepted. A sync never marks an acknowledged substitute for revision.
+  - A substitute whose competition status is a published prohibition is refused.
+- **Results reconciliation:**
+  - Versioned results: provisional timing, organizer published, official correction (only after a published result), disputed. The head coach records them with a source.
+  - Results are reconciled against race-day finishes from Live Competition: matched within 1 s, differs, pending, disputed, no coach record.
+  - A missing result is never read as DNS.
+- **Costs and closeout:**
+  - Entry and team fee estimate. If the meet's trip budget already carries entry fees, the screen warns instead of offering an import into Team Finance (source `meet:<id>`), so nothing is double-counted.
+  - Closeout checklist: entries, results, travel, equipment and finance are derived from the records; participation, communication (planned) and handoff are ticked.
+  - Closeout is recorded with any open items kept listed.
+- **Operations Home:** meet priorities (registration within 14 days of the deadline, entries awaiting the organizer, scratches in progress, disputed results).
+- **Organizer actions are recorded, never performed.** Storage: `meetops` book in `eos-xc-operations`.
+- Evidence: gates all pass (unit 190/190); operations acceptance 393/393 (23 Meet Operations checks plus its axe/overflow/44 px sweep at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

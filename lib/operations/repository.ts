@@ -1,5 +1,6 @@
 // 011-O.4 operations storage: the equipment book and trip records, browser-only until release 012.
 import type { EquipmentBook } from './equipment';
+import { emptyBook as emptyMeetOps, type MeetOpsBook } from '../competition/meetops';
 import { repository as roster } from '../repository';
 import { sampleClearance, type ClearanceBook } from './clearance';
 import { sampleFacilities, type FacilityBook } from './facilities';
@@ -25,6 +26,8 @@ export interface OperationsRepository {
   saveStaff(b: StaffBook): Promise<void>;
   facilities(): Promise<FacilityBook>;
   saveFacilities(b: FacilityBook): Promise<void>;
+  meetops(): Promise<MeetOpsBook>;
+  saveMeetOps(b: MeetOpsBook): Promise<void>;
   trips(): Promise<Trip[]>;
   trip(id: string): Promise<Trip | undefined>;
   saveTrip(t: Trip): Promise<void>;
@@ -65,6 +68,13 @@ export class MemoryOperationsRepository implements OperationsRepository {
   }
   async saveFacilities(b: FacilityBook) {
     this.fac = b;
+  }
+  private mo: MeetOpsBook = emptyMeetOps();
+  async meetops() {
+    return this.mo;
+  }
+  async saveMeetOps(b: MeetOpsBook) {
+    this.mo = b;
   }
   async saveClearance(b: ClearanceBook) {
     this.cl = b;
@@ -171,6 +181,12 @@ export class BrowserOperationsRepository implements OperationsRepository {
     return this.book<FacilityBook>('facilities', sampleFacilities);
   }
   saveFacilities(b: FacilityBook) {
+    return this.putBook(b);
+  }
+  meetops() {
+    return this.book<MeetOpsBook>('meetops', emptyMeetOps);
+  }
+  saveMeetOps(b: MeetOpsBook) {
     return this.putBook(b);
   }
   async home() {

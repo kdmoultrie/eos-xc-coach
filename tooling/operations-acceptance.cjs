@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -38,7 +38,9 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   const btn = (n) => page.getByRole('button', { name: n, exact: true });
   const field = (label) =>
     page
-      .locator('.ops-main label.field', { has: page.locator('span', { hasText: label }) })
+      .locator('.ops-main label.field, .comp-page label.field', {
+        has: page.locator('span', { hasText: label }),
+      })
       .locator('input, select')
       .first();
   const actAs = (n) =>
@@ -1410,6 +1412,216 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       /sessions? affected by a facility notice|sessions? with a scheduling conflict/.test(t),
   );
 
+  // ---------- Meet Operations (TA-007, Competition) ----------
+  await go('competition/meet-operations/?meet=c1');
+  t = await main();
+  check(
+    'MO1',
+    'Meet Operations is a Competition workspace; registration not started; planning deadline shown',
+    (await page.locator('.comp-tabs a', { hasText: 'Meet Operations' }).getAttribute('aria-current')) ===
+      'page' &&
+      /Season Opener: Not started/.test(t) &&
+      /2027-08-18/.test(t),
+  );
+  await go('competition/lineup-builder/?meet=c1&division=girls');
+  await page.waitForSelector('.lineup-list');
+  const lact = (n) => page.locator('.builder-actions button', { hasText: n });
+  for (const [n, lv] of [
+    ['Avery Carter', 'varsity'],
+    ['Sydney Reed', 'varsity'],
+    ['Emma Hayes', 'varsity'],
+    ['Riley Hayes', 'jv'],
+  ])
+    await page.getByLabel(`${n} entry`).selectOption(lv);
+  await lact('Save draft').click();
+  await settle();
+  await lact('Validate').click();
+  await settle();
+  await lact('Submit for review').click();
+  await settle();
+  await page
+    .locator('.comp-controls label', { hasText: 'Acting as' })
+    .locator('select')
+    .selectOption({ label: 'Head Coach' });
+  await lact('Authorize').click();
+  await settle();
+  await go('competition/meet-operations/?meet=c1');
+  await page.waitForTimeout(500);
+  const eRow = (n) => page.locator('.entry-list li', { hasText: n });
+  check(
+    'MO2',
+    'Entries follow the lineup as drafts',
+    (await page.locator('.entry-list li').count()) === 4 &&
+      /Draft/.test(await eRow('Avery Carter').innerText()),
+  );
+  await page.getByRole('button', { name: 'Prepare drafts' }).click();
+  await settle();
+  check('MO3', 'Entries wait for the meet registration', /Start the meet registration/.test(await msg()));
+  await page.getByRole('button', { name: 'Start registration' }).click();
+  await settle();
+  await page.getByRole('button', { name: 'Record registration submitted' }).click();
+  await settle();
+  check('MO4', 'Registration submission needs its evidence', /submission evidence/.test(await msg()));
+  await page.getByLabel('Submission evidence', { exact: true }).fill('REG-2027-77');
+  await page.getByRole('button', { name: 'Record registration submitted' }).click();
+  await settle();
+  check(
+    'MO5',
+    'Registration recorded as submitted with its reference',
+    /Submitted \(recorded\) · ref REG-2027-77/.test(await page.locator('.avail-banner').innerText()),
+  );
+  await page.getByRole('button', { name: 'Prepare drafts' }).click();
+  await settle();
+  await page.getByRole('button', { name: 'Record submission' }).click();
+  await settle();
+  check('MO6', 'Entry submission needs evidence', /evidence/.test(await msg()));
+  await page.getByLabel('Entry submission evidence').fill('ENTRY-2027-12');
+  await page.getByRole('button', { name: 'Record submission' }).click();
+  await settle();
+  check(
+    'MO7',
+    'Submitted entries are not accepted',
+    /not accepted until the organizer/.test(await msg()) &&
+      /Submitted/.test(await eRow('Avery Carter').innerText()) &&
+      !/Accepted/.test(await page.locator('.entry-list').innerText()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'MO8',
+    'Only the head coach records organizer dispositions',
+    await page.getByRole('button', { name: /Record accepted/ }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page.getByRole('button', { name: 'Select submitted' }).click();
+  await page.getByRole('button', { name: /Record accepted \(4\)/ }).click();
+  await settle();
+  check('MO9', 'An organizer disposition needs its reference', /reference/.test(await msg()));
+  await page.getByLabel('Organizer reference (entry list or message)').fill('Opener entry list v1');
+  await page.getByRole('button', { name: /Record accepted \(4\)/ }).click();
+  await settle();
+  check(
+    'MO10',
+    'Organizer acceptance recorded for 4 entries',
+    /4 entries recorded as accepted/.test(await msg()) &&
+      (await page.locator('.entry-list li', { hasText: 'Accepted by organizer' }).count()) === 4,
+  );
+  await page.getByRole('tab', { name: /Participation review/ }).click();
+  await settle();
+  const depRow = (n) => page.locator('.compliance-matrix tbody tr', { hasText: n });
+  t = await depRow('Avery Carter').innerText();
+  check(
+    'MO11',
+    'Participation dependencies stay separate (Avery: entry, travel and lineup satisfied)',
+    (await page.locator('.compliance-matrix tbody tr').count()) === 4 &&
+      (await depRow('Avery Carter').locator('td').count()) === 5 &&
+      (t.match(/Satisfied/g) ?? []).length >= 3,
+  );
+  check(
+    'MO12',
+    'The review grants no eligibility or clearance; fees are never a dependency',
+    /does not grant competition eligibility or medical clearance/.test(await main()) &&
+      /a fee balance is never a\s+dependency/.test(await main()),
+  );
+  await page.getByRole('tab', { name: /Scratches/ }).click();
+  await settle();
+  await field('Reason').fill('Illness');
+  const subSel = page.locator('label.field', { hasText: 'Substitute (optional)' }).locator('select');
+  await subSel.selectOption({ index: 1 });
+  const subName = (await subSel.locator('option:checked').innerText()).trim();
+  await page.getByRole('button', { name: 'Propose scratch' }).click();
+  await settle();
+  const sRow = page.locator('.obs-log li', { hasText: 'Avery Carter' });
+  check(
+    'MO13',
+    'Scratch proposed with a substitute',
+    /Scratch proposed/.test(await msg()) && /Proposed · Illness/.test(await sRow.innerText()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'MO14',
+    'Only the head coach approves a scratch',
+    await sRow.getByRole('button', { name: 'Approve' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await sRow.getByRole('button', { name: 'Approve' }).click();
+  await settle();
+  await sRow.getByRole('button', { name: 'Record submitted' }).click();
+  await settle();
+  check('MO15', 'A scratch submission needs evidence', /evidence/.test(await msg()));
+  await sRow.locator('input').fill('Scratch email 14:02');
+  await sRow.getByRole('button', { name: 'Record submitted' }).click();
+  await settle();
+  await sRow.locator('input').fill('Organizer reply 14:30');
+  await sRow.getByRole('button', { name: 'Record acknowledged' }).click();
+  await settle();
+  check(
+    'MO16',
+    'Organizer acknowledgment: original kept as scratched, substitute accepted',
+    /original entry is kept as scratched/.test(await msg()),
+  );
+  await page.getByRole('tab', { name: /Registration & entries/ }).click();
+  await settle();
+  check(
+    'MO17',
+    'Entry list shows the scratched original and the accepted substitute',
+    /Scratched/.test(await eRow('Avery Carter').innerText()) &&
+      /Accepted by organizer/.test(await eRow(subName).innerText()),
+  );
+  await page.getByRole('tab', { name: /Results reconciliation/ }).click();
+  await settle();
+  t = await main();
+  check(
+    'MO18',
+    'Without official results everything is pending, never DNS',
+    /No race-day records/.test(t) &&
+      (await page
+        .locator('.ops-main, main')
+        .locator('.ob-cell', { hasText: 'Official result pending' })
+        .count()) === 4 &&
+      !/DNS\s*$/m.test(await page.locator('table').innerText()),
+  );
+  await field('Athlete').selectOption({ label: 'Sydney Reed' });
+  await field('Time (m:ss)').fill('19:40');
+  await field('Place').fill('3');
+  await page.getByRole('button', { name: /Record result version/ }).click();
+  await settle();
+  check('MO19', 'A result version needs its source', /source/.test(await msg()));
+  await field('Source').fill('Organizer results PDF (fictional)');
+  await page.getByRole('button', { name: /Record result version/ }).click();
+  await settle();
+  check(
+    'MO20',
+    'Published result with no coach record shows as such',
+    /19:40 · place 3 · Organizer published/.test(await page.locator('table').innerText()) &&
+      /No coach record/.test(await page.locator('table').innerText()),
+  );
+  await field('Result class').selectOption('disputed');
+  await field('Time (m:ss)').fill('19:38');
+  await field('Source').fill('Team protest (fictional)');
+  await page.getByRole('button', { name: /Record result version/ }).click();
+  await settle();
+  check(
+    'MO21',
+    'A dispute holds the result; versions are kept',
+    /Disputed/.test(await page.locator('tr', { hasText: 'Sydney Reed' }).innerText()) &&
+      /\b2\b/.test(await page.locator('tr', { hasText: 'Sydney Reed' }).innerText()),
+  );
+  await page.getByRole('tab', { name: /Costs & closeout/ }).click();
+  await settle();
+  t = await main();
+  check(
+    'MO22',
+    'Costs: 4 entries × $15 + $50 team = $110; trip entry fees not counted twice',
+    /Estimated registration and entries\s*\$110/.test(t) && /would count them twice/.test(t),
+  );
+  await page.getByRole('button', { name: /Record closeout/ }).click();
+  await settle();
+  check(
+    'MO23',
+    'Closeout can be recorded with open items, which stay listed',
+    /closeout recorded/.test(await msg()) && /still open: .*Official results reviewed/.test(await main()),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -1450,6 +1662,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/facilities/?tab=disruptions', 'fac-disruptions', '.ops-main .panel'],
     ['operations/facilities/?tab=planners', 'fac-planners', '.calc-result'],
     ['operations/facilities/?tab=access', 'fac-access', '.ops-main .panel'],
+    ['competition/meet-operations/?meet=c1', 'meet-ops', '.entry-list'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

@@ -5285,3 +5285,9 @@ small.ahead {
 .obs-log .conflict-list b {
   display: inline;
 }
+
+/* ---------- Meet Operations (011-TA.3) ---------- */
+.entry-list {
+  max-height: 520px;
+  overflow-y: auto;
+}

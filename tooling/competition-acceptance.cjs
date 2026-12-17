@@ -51,7 +51,7 @@ const IGNORE = /accounts\.google|ERR_TUNNEL|ERR_PROXY/;
   const kpis = (await page.locator('.comp-kpis').innerText()).replace(/\n/g, ' ');
   check('CC3', 'Preparation KPIs: no lineups yet (—), 0 race plans, 8 open tasks', /Proposed entries —/.test(kpis) && /Race plans drafted 0/.test(kpis) && /Open preparation tasks 8/.test(kpis), kpis);
   const ws = await page.locator('.workspaces li').allInnerTexts();
-  check('CC4', 'Twelve connected workspaces, all available (011-I)', ws.length === 12 && ws.filter((w) => /Available/.test(w)).length === 12, ws.length);
+  check('CC4', 'Thirteen connected workspaces, all available (011-TA.3 adds Meet Operations)', ws.length === 13 && ws.filter((w) => /Available/.test(w)).length === 13, ws.length);
   check('CC5', 'Indicators are labeled operational, not race readiness', (await main()).includes('do not represent physiological race readiness'));
   const pri = await page.locator('.comp-priorities li').allInnerTexts();
   check('CC6', 'Coaching priorities name the lineups and open tasks', pri[0].includes('Prepare the Girls XC lineup') && pri.some((p) => p.includes('Confirm competition information')), pri.join(' | '));

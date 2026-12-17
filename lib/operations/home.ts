@@ -3,6 +3,7 @@
 // (equipment, travel, competitions and lineups), staff area responsibilities, acknowledgment that changes
 // nothing, an operations calendar and daily/weekly briefs drawn from the same priorities.
 import type { Division } from '../competition/competition';
+import { officialOf, type MeetOpsBook } from '../competition/meetops';
 import { activeRestrictions, docState, renewal, type ClearanceBook } from './clearance';
 import type { EquipmentBook } from './equipment';
 import { affected, conflicts as facilityConflicts, type FacilityBook } from './facilities';
@@ -104,6 +105,7 @@ export interface HomeInput {
   readonly finance?: FinanceBook;
   readonly staff?: StaffBook;
   readonly facilities?: FacilityBook;
+  readonly meetops?: MeetOpsBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
@@ -679,6 +681,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.finance) out.push(...financePriorities(x, x.finance, owner('finance')));
   if (x.staff) out.push(...staffPriorities(x, x.staff, owner('staff')));
   if (x.facilities) out.push(...facilityPriorities(x, x.facilities, owner('facilities')));
+  if (x.meetops) out.push(...meetPriorities(x, x.meetops, owner('competition')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1124,5 +1127,74 @@ function facilityPriorities(x: HomeInput, b: FacilityBook, own: string): OpsPrio
       rule: 'Draft reservation requests in the next 14 days.',
       href: href('reservations'),
     });
+  return out;
+}
+
+function meetPriorities(x: HomeInput, b: MeetOpsBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  for (const m of Object.values(b.meets)) {
+    const meet = x.meets.find((z) => z.id === m.competitionId);
+    if (!meet || m.closed) continue;
+    const href = `/competition/meet-operations/?meet=${meet.id}`;
+    const r = m.registration;
+    if (r.deadline && ['notStarted', 'preparing'].includes(r.state)) {
+      const days = daysBetween(x.today, r.deadline);
+      if (days <= 14)
+        out.push({
+          id: `meet-reg-${meet.id}`,
+          level: days < 0 ? 'immediate' : 'dueSoon',
+          area: 'competition',
+          title: `${meet.name}: registration not submitted`,
+          detail: `Planning deadline ${r.deadline}${days < 0 ? ' has passed' : `, ${plural(days, 'day')} away`}.`,
+          owner: own,
+          due: r.deadline,
+          rule: 'Meet registration not recorded as submitted within 14 days of the planning deadline.',
+          href,
+        });
+    }
+    const waiting = Object.values(m.entries).filter((e) =>
+      ['submitted', 'waitlisted', 'revisionPending'].includes(e.state),
+    ).length;
+    if (waiting)
+      out.push({
+        id: `meet-entries-${meet.id}`,
+        level: 'verification',
+        area: 'competition',
+        title: `${meet.name}: ${plural(waiting, 'entry', 'entries')} awaiting the organizer`,
+        detail: 'Submitted is not accepted; record the organizer’s disposition.',
+        owner: HEAD,
+        due: meet.date,
+        rule: 'Entries submitted, waitlisted or pending revision without an organizer disposition.',
+        href,
+      });
+    const scratches = m.scratches.filter((z) =>
+      ['proposed', 'approved', 'submitted'].includes(z.state),
+    ).length;
+    if (scratches)
+      out.push({
+        id: `meet-scratch-${meet.id}`,
+        level: 'dueSoon',
+        area: 'competition',
+        title: `${meet.name}: ${plural(scratches, 'scratch', 'scratches')} in progress`,
+        detail: 'The original entry stands until the organizer acknowledges.',
+        owner: own,
+        due: meet.date,
+        rule: 'Scratches proposed, approved or submitted without an organizer disposition.',
+        href,
+      });
+    const disputed = Object.values(m.results).filter((v) => officialOf(v).disputed).length;
+    if (disputed)
+      out.push({
+        id: `meet-results-${meet.id}`,
+        level: 'verification',
+        area: 'competition',
+        title: `${meet.name}: ${plural(disputed, 'result')} disputed`,
+        detail: 'Held for reconciliation with the organizer.',
+        owner: own,
+        due: null,
+        rule: 'Results whose latest version is disputed.',
+        href,
+      });
+  }
   return out;
 }

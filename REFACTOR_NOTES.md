@@ -539,6 +539,7 @@ starts without the missing Package 06 register and training content (those works
 - **Operations Home:** Required communications is now connected (required acknowledgments received ÷ required). Communication priorities: messages awaiting approval, blocked or stale scheduled messages, delivery exceptions, conversations needing a response. Communication area added to responsibilities.
 - **Operations frame:** 13 areas built, 2 planned (TA-001 settings, TA-014). Readiness has one planned dimension left (season closeout, TA-001).
 - **Fixes found in testing:** conversation history and approval expiry first used the real clock, which conflicts with the fictional July 2027 snapshot; membership now records the post position at joining, and the approval window starts from the planning date.
+- **Follow-up:** spacing under action rows before explanatory notes (CSS only); gates and the 313 functional Operations checks re-run and pass.
 - **Tooling:** `OPS_SWEEP=0` skips the responsive sweep in `operations-acceptance.cjs` while iterating; release evidence runs the full suite.
 - Evidence: gates all pass (unit 232/232); operations acceptance 631/631 (27 communication checks plus the axe/overflow/44 px sweep on 9 communication screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.

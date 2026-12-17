@@ -5484,3 +5484,8 @@ small.ahead {
 .ops td select + .secondary {
   margin-left: 6px;
 }
+.ops .exception-entry + .panel-detail,
+.ops .exception-entry + small {
+  display: block;
+  margin-top: 10px;
+}

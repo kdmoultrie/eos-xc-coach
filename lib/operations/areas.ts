@@ -69,7 +69,12 @@ export const OPERATIONS_GROUPS: readonly {
         pkg: 'TA-009',
         href: '/operations/volunteers/',
       },
-      { id: 'communication', name: 'Team Communication', pkg: 'TA-012' },
+      {
+        id: 'communication',
+        name: 'Team Communication',
+        pkg: 'TA-012',
+        href: '/operations/communication/',
+      },
     ],
   },
   { name: 'Management', areas: [{ id: 'settings', name: 'Operations Settings', pkg: 'TA-001' }] },

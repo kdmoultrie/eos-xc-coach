@@ -5425,3 +5425,62 @@ small.ahead {
 .ops .compliance-matrix select {
   min-height: 44px;
 }
+
+/* ---------- Team Communication (011-TA.7) ---------- */
+.ops .field textarea {
+  min-height: 88px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.conv-posts {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.conv-posts li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.conv-posts small {
+  color: var(--muted);
+}
+.msg-preview {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.msg-preview p {
+  margin: 4px 0;
+}
+.msg-preview small {
+  color: var(--muted);
+}
+.audience-list summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ops .compliance-matrix td input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+}
+.ops td .secondary + select,
+.ops td select + .secondary {
+  margin-left: 6px;
+}

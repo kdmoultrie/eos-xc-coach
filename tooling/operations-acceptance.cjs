@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Team Communication (EOS-TA-012), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -71,15 +71,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Twelve areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 12 && /In Competition/.test(t),
+    'Thirteen areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 13 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 3 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 2 &&
       /Planned · TA-014/.test(t) &&
-      /Planned · TA-012/.test(t),
+      /Planned · TA-001/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
   check(
@@ -103,8 +103,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 2 &&
-      /Planned · TA-012/.test(await dim('Required communications').innerText()),
+    (await page.locator('.readiness-grid > li.planned').count()) === 1 &&
+      /Planned · TA-001/.test(await dim('Season closeout preparation').innerText()),
   );
   check(
     'H4',
@@ -2318,6 +2318,258 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       /(awaiting review or verification|needing correction|outstanding)/.test(t),
   );
 
+  // ---------- Team Communication (TA-012) ----------
+  await go('operations/communication/');
+  t = await main();
+  check(
+    'CM1',
+    'Command center: twelve dimensions with counting units; tiles; no composite score',
+    (await page.locator('.readiness-grid > li').count()) === 12 &&
+      /1\s*Awaiting approval/.test(t) &&
+      /2\s*Scheduled messages/.test(t) &&
+      /5\s*Acknowledgments pending/.test(t) &&
+      /3\s*Delivery exceptions/.test(t) &&
+      /No composite score/.test(t) &&
+      /dispatch records \(not people\)/.test(t),
+  );
+  await go('operations/communication/?tab=inbox');
+  await actAs('Assistant Coach');
+  await settle();
+  check(
+    'CM2',
+    'Inbox shows only member conversations (assistant: not the restricted one)',
+    (await page.locator('.doc-queue > li').count()) === 3 &&
+      !/Athletic trainer coordination/.test(await page.locator('.doc-queue').innerText()),
+  );
+  await actAs('Head Coach');
+  await settle();
+  await page.locator('.doc-queue button', { hasText: 'Athletic trainer coordination' }).click();
+  await field('Add member').selectOption({ label: 'Assistant Coach' });
+  await btn('Add member').click();
+  await settle();
+  await actAs('Assistant Coach');
+  await settle();
+  await page.locator('.doc-queue button', { hasText: 'Athletic trainer coordination' }).click();
+  await settle();
+  check(
+    'CM3',
+    'Joining a conversation grants no earlier history',
+    /Earlier posts from before you joined are not shown/.test(await main()),
+  );
+  await actAs('Head Coach');
+  await settle();
+  await field('Conversation subject').fill('Workout check-in');
+  await btn('Start conversation').click();
+  await settle();
+  check(
+    'CM4',
+    'Private adult-to-minor messaging is restricted by default',
+    /restricted until/.test(await msg()),
+  );
+  await page.locator('.doc-queue button', { hasText: 'Will practice move indoors' }).click();
+  await page
+    .locator('label.field', { hasText: 'Reply to Will practice' })
+    .locator('textarea')
+    .fill('Yes if there is lightning; the schedule will show it.');
+  await btn('Reply').click();
+  await settle();
+  check(
+    'CM5',
+    'A staff reply is recorded in EOS and nothing is sent',
+    /nothing sent/.test(await msg()) &&
+      /Open/.test(
+        await page.locator('.doc-queue button', { hasText: 'Will practice move indoors' }).innerText(),
+      ),
+  );
+
+  await go('operations/communication/?tab=audiences');
+  t = await main();
+  check(
+    'CM6',
+    'Audience resolves from relationships: 58 references, 57 people, 56 eligible; reason kept',
+    /58 relationship references · 57 unique people · 56 eligible · 1 excluded/.test(t) &&
+      /Excluded: Family relationship not verified/.test(t),
+  );
+  await field('Purpose category').selectOption({ label: 'Fundraising' });
+  await settle();
+  check(
+    'CM7',
+    'Promotional purpose needs its own consent; planner 118 → 113 → 109',
+    / · 1 eligible · /.test(await main()) &&
+      /118 references · 113 unique people · 109 eligible audience/.test(await main()),
+  );
+
+  await go('operations/communication/?tab=compose');
+  const mc = (txt) => page.locator('.ops-main .obs-log > li', { hasText: txt });
+  await actAs('Assistant Coach');
+  check(
+    'CM8',
+    'Only the head coach approves',
+    await mc('Thursday practice moves').getByRole('button', { name: 'Approve' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await mc('Thursday practice moves').getByRole('button', { name: 'Approve' }).click();
+  await settle();
+  await mc('Thursday practice moves').getByRole('button', { name: 'Publish now' }).click();
+  await settle();
+  check(
+    'CM9',
+    'Publication queues dispatches and is not delivery',
+    /dispatches queued/.test(await msg()) &&
+      /Published in EOS · v1/.test(await mc('Thursday practice moves').innerText()),
+  );
+  await btn('Edit Season Opener itinerary').click();
+  await page
+    .locator('fieldset', { hasText: 'Proposed channels' })
+    .getByLabel('SMS', { exact: true })
+    .uncheck();
+  await btn('Save changes').click();
+  await settle();
+  check(
+    'CM10',
+    'A material change makes a new version and the approval lapses',
+    /approval lapses/.test(await msg()) && /Draft · v2/.test(await mc('Season Opener itinerary').innerText()),
+  );
+  await btn('Save draft').click();
+  await settle();
+  check('CM11', 'A message needs a subject', /subject/.test(await msg()));
+  await field('Communication type').selectOption({ label: 'Financial notice' });
+  await field('Subject').fill('Travel fee reminder');
+  await page
+    .locator('label.field', { hasText: /^Message$/ })
+    .locator('textarea')
+    .fill('Your travel fee arrangement is in Team Finance.');
+  await btn('Save draft').click();
+  await settle();
+  await mc('Travel fee reminder').getByRole('button', { name: 'Submit for approval' }).click();
+  await settle();
+  await mc('Travel fee reminder').getByRole('button', { name: 'Approve' }).click();
+  await settle();
+  check(
+    'CM12',
+    'Sensitive content needs a restricted review reference',
+    /restricted review/.test(await msg()),
+  );
+
+  await go('operations/communication/?tab=calendar');
+  await btn('Run scheduled dispatch').click();
+  await settle();
+  t = await msg();
+  check(
+    'CM13',
+    'Scheduled dispatch revalidates: expired approval blocked; valid one published',
+    /Weekly team brief: Published/.test(t) && /Uniform distribution reminder: Approval expired/.test(t),
+  );
+  check(
+    'CM14',
+    'Recurring planner: 8 occurrences, 640 recipient-message instances',
+    /8 message occurrences · 640 recipient-message instances/.test(await main()),
+  );
+
+  await go('operations/communication/?tab=delivery');
+  await field('Published message').selectOption({
+    label: 'Equipment pickup confirmation (Published in EOS)',
+  });
+  await settle();
+  t = await main();
+  check(
+    'CM15',
+    'Delivery evidence kept apart: accepted, delivered, read, failed, unknown; exclusions with reasons',
+    /Provider accepted|Delivered \(simulated evidence\)/.test(t) &&
+      /Read evidence \(simulated\)/.test(t) &&
+      /Failed \(simulated evidence\)/.test(t) &&
+      /Unknown/.test(t) &&
+      /No SMS consent/.test(t),
+  );
+  await page.getByRole('button', { name: 'Retry Jordan Mitchell Email' }).click();
+  await settle();
+  check('CM16', 'Retry reuses the same dispatch record', /same dispatch record/.test(await msg()));
+  await page.getByRole('button', { name: 'Record acknowledgment from Jordan Mitchell' }).click();
+  await settle();
+  t = await main();
+  check(
+    'CM17',
+    'Acknowledgments bind the version; nonresponse is not refusal',
+    /3 of 7 · v1/.test(t) && /Pending: not a refusal/.test(t),
+  );
+  await btn('Prepare correction').click();
+  await settle();
+  check('CM18', 'A correction needs a note', /correction/.test(await msg()));
+  await field('Correction note').fill('Pickup moved to 5 p.m.');
+  await btn('Prepare correction').click();
+  await settle();
+  check(
+    'CM19',
+    'Correction: queued dispatches cancelled; delivered cannot be recalled',
+    /cannot be recalled/.test(await msg()),
+  );
+  t = await main();
+  check(
+    'CM20',
+    'Planners: 90/3.3/6.7% of dispatches; 24 pending, 76.0%; 480 segments, $7.20',
+    /120 dispatches · delivered 90% · failed 3\.3% · unknown 6\.7%/.test(t) &&
+      /24 pending · coverage 76\.0%/.test(t) &&
+      /480 billable segments · \$7\.20 estimated/.test(t),
+  );
+  await go('operations/communication/?tab=compose');
+  check(
+    'CM21',
+    'The correction is a linked draft in Compose',
+    /corrects MSG-5/.test(await mc('Correction: Equipment pickup confirmation').innerText()),
+  );
+
+  await go('operations/communication/?tab=campaigns');
+  await page.getByRole('button', { name: 'Prepare draft for Fundraiser announcement' }).click();
+  await settle();
+  check(
+    'CM22',
+    'Campaign drafts keep their own approval; promotional needs separate consent',
+    /own audience and approval/.test(await msg()) && /Promotional: separate consent/.test(await main()),
+  );
+
+  await go('operations/communication/?tab=safety');
+  await actAs('Assistant Coach');
+  check(
+    'CM23',
+    'Only the head coach records the safeguarding policy',
+    await field('Adult-to-minor private messaging policy').isDisabled(),
+  );
+  await actAs('Head Coach');
+  await field('Adult-to-minor private messaging policy').selectOption('guardianIncluded');
+  await settle();
+  await page.getByLabel('Guardian A (fictional) Team announcement Email').click();
+  await settle();
+  check(
+    'CM24',
+    'Preferences recorded for future dispatches; emergency coordination issues nothing',
+    !(await page.getByLabel('Guardian A (fictional) Team announcement Email').isChecked()) &&
+      /No emergency alert has been issued/.test(await main()),
+  );
+  await go('operations/communication/?tab=inbox');
+  await field('Conversation subject').fill('Workout check-in');
+  await field('Include guardian').selectOption({ label: 'Guardian A (fictional)' });
+  await btn('Start conversation').click();
+  await settle();
+  check(
+    'CM25',
+    'With the verified policy, a conversation with a minor includes a verified guardian',
+    /verified guardian included/.test(await msg()),
+  );
+  await go('operations/communication/?tab=access');
+  check(
+    'CM26',
+    'Access: providers not connected; family inboxes planned',
+    /Not connected/.test(await main()) && /Planned \(Parent and Athlete Experiences\)/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'CM27',
+    'Operations Home: Required communications connected; communication priorities',
+    !/Required communications\s*Not connected/.test(t) &&
+      /(awaiting approval|blocked or no longer valid|delivery exception|needing a response)/.test(t),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -2382,6 +2634,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/documents/?tab=forms', 'doc-forms', '.avail-banner'],
     ['operations/documents/?tab=lifecycle', 'doc-lifecycle', '.calc-result'],
     ['operations/documents/?tab=access', 'doc-access', '.ops-main .panel'],
+    ['operations/communication/', 'com-command', '.readiness-grid'],
+    ['operations/communication/?tab=inbox', 'com-inbox', '.conv-posts'],
+    ['operations/communication/?tab=audiences', 'com-audiences', '.calc-result'],
+    ['operations/communication/?tab=compose', 'com-compose', '.msg-preview'],
+    ['operations/communication/?tab=calendar', 'com-calendar', '.calc-result'],
+    ['operations/communication/?tab=delivery', 'com-delivery', '.calc-result'],
+    ['operations/communication/?tab=campaigns', 'com-campaigns', '.asg-list'],
+    ['operations/communication/?tab=safety', 'com-safety', '.compliance-matrix'],
+    ['operations/communication/?tab=access', 'com-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');
@@ -2397,7 +2658,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     'exceptions',
   ])
     pages.push([`${tripPath}&tab=${tab}`, `trip-${tab}`, '.lineup-head']);
-  for (const theme of ['light', 'dark']) {
+  // OPS_SWEEP=0 skips the responsive sweep while iterating on functional checks; release runs keep it.
+  for (const theme of process.env.OPS_SWEEP === '0' ? [] : ['light', 'dark']) {
     for (const w of [390, 1440]) {
       const p = await ctx.newPage();
       await p.setViewportSize({ width: w, height: 900 });

@@ -13,6 +13,7 @@ import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from '.
 import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
 import { slotsFilled, workforce, type VolunteerBook } from './volunteers';
 import { applicable as docApplicable, instState, type DocumentBook } from './documents';
+import { ackStatus, exceptions as commExceptions, type CommunicationBook } from './communications';
 import { TRAINING_GROUPS } from '../planning/practice';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
@@ -112,10 +113,10 @@ export interface HomeInput {
   readonly hosting?: HostedEvent;
   readonly volunteers?: VolunteerBook;
   readonly documents?: DocumentBook;
+  readonly communications?: CommunicationBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
-  ['communications', 'Required communications', 'TA-012'],
   ['closeout', 'Season closeout preparation', 'TA-001'],
 ];
 
@@ -304,6 +305,29 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No document records.',
         },
   );
+  const acks = x.communications
+    ? x.communications.messages.filter((m) => m.state === 'published' && m.ackRequired).map(ackStatus)
+    : [];
+  linked.push(
+    x.communications
+      ? {
+          id: 'communications',
+          label: 'Required communications',
+          verified: acks.reduce((n, a) => n + a.received, 0),
+          applicable: acks.reduce((n, a) => n + a.required, 0),
+          unit: 'required acknowledgments received on published messages',
+          rule: 'Recipients of published messages that ask for acknowledgment, against acknowledgments recorded for the current version. Delivery and reading are not acknowledgment; nonresponse is not refusal.',
+        }
+      : {
+          id: 'communications',
+          label: 'Required communications',
+          planned: 'TA-012',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No communication records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -359,6 +383,7 @@ export type Area =
   | 'clearance'
   | 'finance'
   | 'documents'
+  | 'communication'
   | 'staff'
   | 'volunteers'
   | 'facilities'
@@ -373,6 +398,7 @@ export const AREAS: readonly Area[] = [
   'documents',
   'staff',
   'volunteers',
+  'communication',
   'facilities',
   'hosting',
   'equipment',
@@ -384,6 +410,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   clearance: 'Physicals & Clearance',
   finance: 'Team Finance',
   documents: 'Documents & Agreements',
+  communication: 'Team Communication',
   staff: 'Staff & Credentials',
   volunteers: 'Volunteers & Family Support',
   facilities: 'Facilities & Scheduling',
@@ -422,6 +449,7 @@ export function sampleHome(): HomeBook {
       { area: 'documents', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'volunteers', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'communication', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'facilities', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'hosting', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
@@ -754,6 +782,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.hosting) out.push(...hostingPriorities(x, x.hosting, owner('hosting')));
   if (x.volunteers) out.push(...volunteerPriorities(x, x.volunteers, owner('volunteers')));
   if (x.documents) out.push(...documentPriorities(x, x.documents, owner('documents')));
+  if (x.communications) out.push(...communicationPriorities(x, x.communications, owner('communication')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1507,6 +1536,66 @@ function documentPriorities(x: HomeInput, b: DocumentBook, own: string): OpsPrio
       due: null,
       rule: 'Consents withdrawn whose dependent activities have not been reviewed.',
       href: href('consent'),
+    });
+  return out;
+}
+
+/** Communication priorities: counts and messages, never a family or engagement score. */
+function communicationPriorities(x: HomeInput, b: CommunicationBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/communication/?tab=${tab}`;
+  const review = b.messages.filter((m) => m.state === 'review').length;
+  if (review)
+    out.push({
+      id: 'com-review',
+      level: 'verification',
+      area: 'communication',
+      title: `${plural(review, 'message')} awaiting approval`,
+      detail: 'Approval binds the version, audience and channels.',
+      owner: HEAD,
+      due: null,
+      rule: 'Messages submitted for approval.',
+      href: href('compose'),
+    });
+  const ex = commExceptions(b, x.today);
+  const blocked = ex.filter((e) => !/delivery|Delivery/.test(e.kind));
+  if (blocked.length)
+    out.push({
+      id: 'com-blocked',
+      level: 'immediate',
+      area: 'communication',
+      title: `${plural(blocked.length, 'scheduled message')} blocked or no longer valid`,
+      detail: 'Expired approval or superseded source: nothing stale goes out.',
+      owner: own,
+      due: null,
+      rule: 'Approved or scheduled messages failing dispatch revalidation, or blocked at dispatch.',
+      href: href('delivery'),
+    });
+  const delivery = ex.length - blocked.length;
+  if (delivery)
+    out.push({
+      id: 'com-delivery',
+      level: 'recommended',
+      area: 'communication',
+      title: `${plural(delivery, 'delivery exception')} to review`,
+      detail: 'Failed or unknown dispatches; never a penalty for the athlete or family.',
+      owner: own,
+      due: null,
+      rule: 'Dispatches with failed or unknown evidence, or recipients no longer active.',
+      href: href('delivery'),
+    });
+  const convs = b.conversations.filter((c) => c.state === 'needsResponse').length;
+  if (convs)
+    out.push({
+      id: 'com-conversations',
+      level: 'dueSoon',
+      area: 'communication',
+      title: `${plural(convs, 'conversation')} needing a response`,
+      detail: 'Assigned staff reply within the conversation.',
+      owner: own,
+      due: null,
+      rule: 'Conversations whose latest post is from a non-staff member.',
+      href: href('inbox'),
     });
   return out;
 }

@@ -519,3 +519,26 @@ starts without the missing Package 06 register and training content (those works
 - **Operations frame:** 12 areas built, 3 planned (TA-001 settings, TA-012, TA-014).
 - Evidence: gates all pass (unit 221/221); operations acceptance 568/568 (38 document checks plus the axe/overflow/44 px sweep on 9 document screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.7 — Team Communication (TA-012), coach and staff side — review build on branch `011-ta`
+
+- **New screen:** Team Communication (`/operations/communication/`, `lib/operations/communications.ts`), nine tabs. Coach and staff side only, per the founder ruling. Nothing is sent: no email, SMS or push provider is connected, and delivery evidence is entered by hand as simulated provider events. A message never changes the record it communicates.
+- **Audiences:** resolved from relationships (team membership by group, verified family relationships, staff, individual selection), not contact lists. A guardian of two athletes is one person. Unverified relationships, inactive members and missing promotional consent are excluded with their reason. Publication resolves the audience again.
+- **Messages:**
+  - Draft → approval → publish or schedule. Only the head coach approves, publishes and schedules.
+  - Approval binds the version, audience criteria and channels, and expires after 7 days from the planning date. Any material change makes a new version and the approval lapses.
+  - Financial, registration and staff messages need a restricted review reference; emergency messages need the institutional authority reference (EOS is not an emergency authority).
+  - Publication queues one dispatch per eligible recipient and channel (verified destination, consent and preference checked separately) and is not delivery.
+  - Scheduled messages keep their time zone and are revalidated at dispatch: an expired approval or superseded source blocks them for review.
+- **Delivery and acknowledgment:** provider accepted, delivered, failed, unknown and read are separate and recorded in order; unknown is never success. Retries are bounded (3) on the same dispatch record. Acknowledgments bind a recipient and version, duplicates are refused, and nonresponse is shown as pending, never refusal. Corrections are linked new drafts: queued dispatches are cancelled, delivered ones are not assumed recalled, prior acknowledgments stay.
+- **Inbox:** only member conversations appear (the assistant does not see the restricted sports-medicine one); a new member sees no earlier history. Private adult-to-minor messaging is restricted until the head coach records a verified safeguarding policy, and then needs a verified guardian. Replies, assignment and resolution are recorded in EOS.
+- **Campaigns:** each step is its own message with its own approval; promotional campaigns need separate consent.
+- **Safety & preferences:** safeguarding policy, emergency coordination steps (no alert issued), per-person preferences by category and channel (future dispatches only), promotional and SMS consent kept separate.
+- **Planners:** audience, recurring messages, SMS cost (whole cents; TA-004 keeps financial authority), delivery reconciliation (dispatches, not people), acknowledgment coverage.
+- **Command center:** portfolio tiles and the 12 TA-012 §6.1 dimensions with their counting units; no composite or engagement score.
+- **Operations Home:** Required communications is now connected (required acknowledgments received ÷ required). Communication priorities: messages awaiting approval, blocked or stale scheduled messages, delivery exceptions, conversations needing a response. Communication area added to responsibilities.
+- **Operations frame:** 13 areas built, 2 planned (TA-001 settings, TA-014). Readiness has one planned dimension left (season closeout, TA-001).
+- **Fixes found in testing:** conversation history and approval expiry first used the real clock, which conflicts with the fictional July 2027 snapshot; membership now records the post position at joining, and the approval window starts from the planning date.
+- **Tooling:** `OPS_SWEEP=0` skips the responsive sweep in `operations-acceptance.cjs` while iterating; release evidence runs the full suite.
+- Evidence: gates all pass (unit 232/232); operations acceptance 631/631 (27 communication checks plus the axe/overflow/44 px sweep on 9 communication screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

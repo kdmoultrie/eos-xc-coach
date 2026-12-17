@@ -467,3 +467,33 @@ starts without the missing Package 06 register and training content (those works
 - **Operations frame:** 10 areas built, 5 planned.
 - Evidence: gates all pass (unit 200/200); operations acceptance 451/451 (26 hosting checks plus the axe/overflow/44 px sweep on 8 hosting screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.5 — Volunteers & Family Support (TA-009), coach and staff side — review build on branch `011-ta`
+
+- **New screen:** Volunteers & Family Support (`/operations/volunteers/`, `lib/operations/volunteers.ts`). Coach and staff side only, per the founder ruling. Family actions (requests, acceptance) are recorded placeholders.
+- **People:**
+  - Eight fictional volunteers. Each is a person identity, and the authorized family relationship, volunteer status, organization (team or booster) and qualification dispositions are kept separate.
+  - A parent is not automatically a volunteer, and an interested family member can't be assigned.
+  - Volunteers see no athlete records, and screening appears only as a disposition.
+- **Command center:** the 12 TA-009 §5.1 dimensions, each with its own measure. There is no composite score, commitment rating or leaderboard.
+- **Opportunities:**
+  - 10-step lifecycle plus cancel or postpone. Only the head coach authorizes publication. Orientation is always required.
+  - A request reserves no slot.
+  - Assigning (head coach only) checks active status, capacity, requirements and same-day shift conflicts (30-minute transition). Any gap becomes an exception for review, never an assignment.
+  - Acceptance, check-in, completion (attended minutes minus breaks) and verification (head coach, never one's own) are separate steps.
+  - An activity can't be reconciled while reported service is unverified.
+  - Hosted-event crew gaps (TA-008) come in as draft opportunities, once per crew.
+- **Meals and contributions:**
+  - Meal quantity and budget planner, seeded from the pledged servings.
+  - Contributions are recorded as pledged, received or declined. Money goes through Team Finance and equipment loans through Equipment & Inventory.
+  - Dietary details are for authorized staff only.
+  - Season support planner.
+- **Planners:** demand forecast, shift conflict checker, service-hours scenario, coverage (people vs assignments).
+- **Access table.**
+- **Operations Home:**
+  - Volunteer coverage is a connected dimension: filled slots ÷ required slots over the next 30 days.
+  - Volunteer priorities: open slots within 14 days, requests to review, exceptions, service awaiting verification. These are counts and opportunities only, with no names or rankings.
+  - Volunteers area added to responsibilities.
+- **Operations frame:** 11 areas built, 4 planned (TA-001 settings, TA-012, TA-013, TA-014).
+- Evidence: gates all pass (unit 209/209); operations acceptance 494/494 (19 volunteer checks plus the axe/overflow/44 px sweep on 6 volunteer screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

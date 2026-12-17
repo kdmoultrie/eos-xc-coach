@@ -11,6 +11,7 @@ import { CATEGORIES, CATEGORY_LABEL, account, position, type FinanceBook } from 
 import { APPROVAL_LABEL, scheduleIssues, type HostedEvent } from './hosting';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
+import { slotsFilled, workforce, type VolunteerBook } from './volunteers';
 import { TRAINING_GROUPS } from '../planning/practice';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
@@ -108,11 +109,11 @@ export interface HomeInput {
   readonly facilities?: FacilityBook;
   readonly meetops?: MeetOpsBook;
   readonly hosting?: HostedEvent;
+  readonly volunteers?: VolunteerBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
   ['compliance', 'Administrative compliance', 'TA-013'],
-  ['volunteers', 'Volunteer coverage', 'TA-009'],
   ['communications', 'Required communications', 'TA-012'],
   ['closeout', 'Season closeout preparation', 'TA-001'],
 ];
@@ -256,6 +257,27 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No facility records.',
         },
   );
+  const vw = x.volunteers ? workforce(x.volunteers, x.today, addDays(x.today, 30)) : null;
+  linked.push(
+    vw
+      ? {
+          id: 'volunteers',
+          label: 'Volunteer coverage',
+          verified: vw.filledSlots,
+          applicable: vw.requiredSlots,
+          unit: 'volunteer slots in the next 30 days with an authorized assignment',
+          rule: 'Required volunteer slots in the next 30 days (not cancelled) against assigned, accepted, attended or verified assignments. Requests reserve nothing; no family commitment measure.',
+        }
+      : {
+          id: 'volunteers',
+          label: 'Volunteer coverage',
+          planned: 'TA-009',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No volunteer records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -311,6 +333,7 @@ export type Area =
   | 'clearance'
   | 'finance'
   | 'staff'
+  | 'volunteers'
   | 'facilities'
   | 'hosting'
   | 'equipment'
@@ -321,6 +344,7 @@ export const AREAS: readonly Area[] = [
   'clearance',
   'finance',
   'staff',
+  'volunteers',
   'facilities',
   'hosting',
   'equipment',
@@ -332,6 +356,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   clearance: 'Physicals & Clearance',
   finance: 'Team Finance',
   staff: 'Staff & Credentials',
+  volunteers: 'Volunteers & Family Support',
   facilities: 'Facilities & Scheduling',
   hosting: 'Meet Hosting',
   equipment: 'Equipment & Inventory',
@@ -366,6 +391,7 @@ export function sampleHome(): HomeBook {
       { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'volunteers', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'facilities', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'hosting', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'equipment', owner: 'coach-asst', status: 'accepted', by: 'coach-head', at },
@@ -696,6 +722,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.facilities) out.push(...facilityPriorities(x, x.facilities, owner('facilities')));
   if (x.meetops) out.push(...meetPriorities(x, x.meetops, owner('competition')));
   if (x.hosting) out.push(...hostingPriorities(x, x.hosting, owner('hosting')));
+  if (x.volunteers) out.push(...volunteerPriorities(x, x.volunteers, owner('volunteers')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1282,6 +1309,72 @@ function hostingPriorities(x: HomeInput, e: HostedEvent, own: string): OpsPriori
       due: e.date,
       rule: 'Required volunteer slots minus assigned slots across crews.',
       href: href('workforce'),
+    });
+  return out;
+}
+
+/** Volunteer priorities: counts and opportunities only, never a family ranking. */
+function volunteerPriorities(x: HomeInput, b: VolunteerBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = '/operations/volunteers/?tab=opportunities';
+  for (const o of b.opportunities) {
+    if (['cancelled', 'postponed', 'archived', 'reconciled', 'completed'].includes(o.state)) continue;
+    const days = daysBetween(x.today, o.date);
+    const gap = o.slots - slotsFilled(o);
+    if (days >= 0 && days <= 14 && gap > 0)
+      out.push({
+        id: `vol-gap-${o.id}`,
+        level: 'dueSoon',
+        area: 'volunteers',
+        title: `${o.name} (${o.date}): ${plural(gap, 'volunteer slot')} open`,
+        detail: 'Requests reserve nothing until assigned.',
+        owner: own,
+        due: o.date,
+        rule: 'An opportunity within 14 days with fewer assignments than required slots.',
+        href,
+      });
+  }
+  const asg = b.opportunities
+    .filter((o) => !['cancelled', 'archived'].includes(o.state))
+    .flatMap((o) => o.assignments);
+  const requests = asg.filter((a) => a.state === 'requested' || a.state === 'underReview').length;
+  if (requests)
+    out.push({
+      id: 'vol-requests',
+      level: 'verification',
+      area: 'volunteers',
+      title: `${plural(requests, 'volunteer request')} awaiting review`,
+      detail: 'Assignment checks requirements and other shifts.',
+      owner: HEAD,
+      due: null,
+      rule: 'Family requests recorded and not yet assigned, declined or withdrawn.',
+      href,
+    });
+  const exceptions = asg.filter((a) => a.state === 'exception').length;
+  if (exceptions)
+    out.push({
+      id: 'vol-exceptions',
+      level: 'verification',
+      area: 'volunteers',
+      title: `${plural(exceptions, 'volunteer assignment')} needing review`,
+      detail: 'Missing requirements or a schedule conflict; EOS never clears regulated work.',
+      owner: own,
+      due: null,
+      rule: 'Assignments held as exceptions.',
+      href,
+    });
+  const toVerify = asg.filter((a) => a.state === 'completed').length;
+  if (toVerify)
+    out.push({
+      id: 'vol-verify',
+      level: 'recommended',
+      area: 'volunteers',
+      title: `${plural(toVerify, 'reported service record')} awaiting verification`,
+      detail: 'Completion reported is not verified service.',
+      owner: HEAD,
+      due: null,
+      rule: 'Assignments with completion reported and no verification.',
+      href,
     });
   return out;
 }

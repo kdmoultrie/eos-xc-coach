@@ -37,6 +37,7 @@ import type { StaffBook } from '../../lib/operations/staff';
 import type { FacilityBook } from '../../lib/operations/facilities';
 import type { MeetOpsBook } from '../../lib/competition/meetops';
 import type { HostedEvent } from '../../lib/operations/hosting';
+import type { VolunteerBook } from '../../lib/operations/volunteers';
 import type { RegistrationBook } from '../../lib/operations/registration';
 import { RecordError } from '../../lib/operations/errors';
 import { BrowserOperationsRepository } from '../../lib/operations/repository';
@@ -64,6 +65,7 @@ export function OperationsHome() {
   const [facilities, setFacilities] = useState<FacilityBook | null>(null);
   const [meetops, setMeetops] = useState<MeetOpsBook | null>(null);
   const [hosting, setHosting] = useState<HostedEvent | null>(null);
+  const [volunteers, setVolunteers] = useState<VolunteerBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
   const [team, setTeam] = useState<TeamContext>('all');
@@ -84,6 +86,7 @@ export function OperationsHome() {
     setFacilities(await repo.facilities());
     setMeetops(await repo.meetops());
     setHosting(await repo.hosting());
+    setVolunteers(await repo.volunteers());
   }, [repo]);
   useEffect(() => {
     void reload();
@@ -122,6 +125,7 @@ export function OperationsHome() {
     !facilities ||
     !meetops ||
     !hosting ||
+    !volunteers ||
     season === undefined
   )
     return (
@@ -145,6 +149,7 @@ export function OperationsHome() {
     facilities,
     meetops,
     hosting,
+    volunteers,
   };
   const dims = readiness(input);
   const ps = opsPriorities(input, home);

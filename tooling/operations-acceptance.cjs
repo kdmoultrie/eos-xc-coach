@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -71,13 +71,13 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Ten areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 10 && /In Competition/.test(t),
+    'Eleven areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 11 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 5 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 4 &&
       /Planned · TA-014/.test(t) &&
       /Planned · TA-013/.test(t),
   );
@@ -103,8 +103,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 4 &&
-      /Planned · TA-009/.test(await dim('Volunteer coverage').innerText()),
+    (await page.locator('.readiness-grid > li.planned').count()) === 3 &&
+      /Planned · TA-012/.test(await dim('Required communications').innerText()),
   );
   check(
     'H4',
@@ -1839,6 +1839,177 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ),
   );
 
+  // ---------- Volunteers & Family Support (TA-009) ----------
+  await go('operations/volunteers/');
+  t = await main();
+  check(
+    'VO1',
+    'Command center: twelve dimensions, no composite or commitment score; no leaderboard',
+    (await page.locator('.readiness-grid > li').count()) === 12 &&
+      /No composite volunteer readiness or family commitment score/.test(t) &&
+      /No family leaderboard/.test(t),
+  );
+  await go('operations/volunteers/?tab=volunteers');
+  t = await main();
+  check(
+    'VO2',
+    'Registry keeps family relationship, status and qualifications apart; no athlete records',
+    /Family of Avery Carter/.test(t) &&
+      /a parent is not automatically a\s+volunteer/.test(t) &&
+      /Expired/.test(t),
+  );
+  await go('operations/volunteers/?tab=opportunities');
+  const op = (txt) => page.locator('.ops-main .obs-log > li', { hasText: txt });
+  const ar = (o, n) => op(o).locator('.asg-list li', { hasText: n });
+  await actAs('Assistant Coach');
+  check(
+    'VO3',
+    'Only the head coach authorizes assignments',
+    await ar('Uniform and equipment distribution', 'Volunteer G')
+      .getByRole('button', { name: 'Assign' })
+      .isDisabled(),
+  );
+  await actAs('Head Coach');
+  await ar('Jul 17', 'Volunteer E').getByRole('button', { name: 'Assign' }).click();
+  await settle();
+  check(
+    'VO4',
+    'An interested family member is not automatically an authorized volunteer',
+    /not an active volunteer/.test(await msg()),
+  );
+  await ar('Uniform and equipment distribution', 'Volunteer C')
+    .getByRole('button', { name: 'Assign' })
+    .click();
+  await settle();
+  check(
+    'VO5',
+    'Missing requirements make an exception, never an assignment',
+    /Exception: review required · Missing: Equipment-specific instruction/.test(
+      await ar('Uniform and equipment distribution', 'Volunteer C').innerText(),
+    ),
+  );
+  await ar('Uniform and equipment distribution', 'Volunteer G')
+    .getByRole('button', { name: 'Assign' })
+    .click();
+  await settle();
+  check(
+    'VO6',
+    'A qualified, active volunteer is assigned',
+    /Assigned/.test(await ar('Uniform and equipment distribution', 'Volunteer G').innerText()),
+  );
+  const vA = () => ar('Jul 17', 'Volunteer A');
+  await vA().getByRole('button', { name: 'Record acceptance' }).click();
+  await settle();
+  await vA().getByRole('button', { name: 'Record check-in' }).click();
+  await settle();
+  await vA().getByRole('button', { name: 'Report completion' }).click();
+  await settle();
+  check(
+    'VO7',
+    'Check-in is not completed service: minutes are required',
+    /attended minutes/.test(await msg()),
+  );
+  await vA().locator('label.field', { hasText: 'attended minutes' }).locator('input').fill('150');
+  await vA().locator('label.field', { hasText: 'break minutes' }).locator('input').fill('15');
+  await vA().getByRole('button', { name: 'Report completion' }).click();
+  await settle();
+  await actAs('Assistant Coach');
+  check(
+    'VO8',
+    'Only the head coach verifies service',
+    await vA().getByRole('button', { name: 'Verify service' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await vA().getByRole('button', { name: 'Verify service' }).click();
+  await settle();
+  check(
+    'VO9',
+    'Verified service: 2.25 hours after the excluded break',
+    /Service verified · 2\.25 h reported/.test(await vA().innerText()),
+  );
+  await op('Jul 10').getByRole('button', { name: 'Move to Service reconciled' }).click();
+  await settle();
+  check(
+    'VO10',
+    'Reconciliation waits for reported service to be verified',
+    /Verify or correct/.test(await msg()),
+  );
+  await ar('Jul 10', 'Volunteer F').getByRole('button', { name: 'Verify service' }).click();
+  await settle();
+  await op('Jul 10').getByRole('button', { name: 'Move to Service reconciled' }).click();
+  await settle();
+  check(
+    'VO11',
+    'Activity reconciled after verification',
+    /Service reconciled/.test(await op('Jul 10').innerText()),
+  );
+  await page.getByLabel('Season Opener meet hospitality Sat, Aug 28 family request from').selectOption('V6');
+  await op('Season Opener meet hospitality').getByRole('button', { name: 'Record request' }).click();
+  await settle();
+  check(
+    'VO12',
+    'A family request is recorded and reserves no slot',
+    /reserves no slot/.test(await msg()) &&
+      /0\/4 slots/.test(await op('Season Opener meet hospitality').innerText()),
+  );
+  await page.getByRole('button', { name: 'Bring in hosted-event crew gaps' }).click();
+  await settle();
+  check(
+    'VO13',
+    'Hosted-event crew gaps come in as draft opportunities',
+    (await page.locator('.ops-main .obs-log > li', { hasText: 'North Atlanta XC Invitational' }).count()) >=
+      4,
+  );
+  await field('Opportunity name').fill('Pasta dinner');
+  await field('Location').fill('Cafeteria (fictional)');
+  await page.getByRole('button', { name: 'Create draft' }).click();
+  await settle();
+  check(
+    'VO14',
+    'A draft opportunity is created; nothing is published',
+    /nothing is published/.test(await msg()),
+  );
+  await go('operations/volunteers/?tab=meals');
+  t = await main();
+  check(
+    'VO15',
+    'Meal planner: 60 planned, 6 to source with 54 pledged servings, $48 budget',
+    /Planned servings\s*60/.test(t) &&
+      /Additional servings to source\s*6/.test(t) &&
+      /\$48/.test(t) &&
+      /Expected contributions are not confirmed deliveries/.test(t),
+  );
+  await page.getByLabel('Fruit trays state').selectOption('received');
+  await settle();
+  check(
+    'VO16',
+    'Contributions: pledged and received kept distinct; money routed to Team Finance',
+    (await page.getByLabel('Fruit trays state').inputValue()) === 'received' &&
+      /Money goes through\s+Team Finance/.test(await main()),
+  );
+  await go('operations/volunteers/?tab=planners');
+  t = await main();
+  check(
+    'VO17',
+    'Planners: demand 216 h vs 180 h; conflict; 18.00 service hours',
+    /Demand 216\.0 h · capacity 180\.0 h · short 36\.0 h/.test(t) &&
+      /Scheduling conflict or insufficient transition time/.test(t) &&
+      /18\.00 hours total · 2\.25 per volunteer/.test(t),
+  );
+  await go('operations/volunteers/?tab=access');
+  check(
+    'VO18',
+    'Access: athlete records never shown to volunteers; family sign-up planned',
+    /Not shown to volunteers/.test(await main()) && /Planned \(Parent Experience\)/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'VO19',
+    'Operations Home: Volunteer coverage connected; volunteer priorities',
+    !/Volunteer coverage\s*Not connected/.test(t) && /volunteer (request|slot|assignment)/.test(t),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -1888,6 +2059,12 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/meet-hosting/?tab=eventDay', 'host-eventday', '.obs-log'],
     ['operations/meet-hosting/?tab=results', 'host-results', '.ops-main table'],
     ['operations/meet-hosting/?tab=finance', 'host-finance', '.calc-result'],
+    ['operations/volunteers/', 'vol-command', '.readiness-grid'],
+    ['operations/volunteers/?tab=volunteers', 'vol-registry', '.compliance-matrix'],
+    ['operations/volunteers/?tab=opportunities', 'vol-opportunities', '.asg-list'],
+    ['operations/volunteers/?tab=meals', 'vol-meals', '.dosage'],
+    ['operations/volunteers/?tab=planners', 'vol-planners', '.calc-result'],
+    ['operations/volunteers/?tab=access', 'vol-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

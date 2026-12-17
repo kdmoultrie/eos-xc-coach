@@ -5308,3 +5308,14 @@ small.ahead {
   color: var(--ink);
   font: inherit;
 }
+
+/* ---------- Volunteers & Family Support (011-TA.5) ---------- */
+.asg-list {
+  margin: 6px 0;
+}
+.asg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 6px;
+}

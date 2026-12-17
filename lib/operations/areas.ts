@@ -58,7 +58,12 @@ export const OPERATIONS_GROUPS: readonly {
   {
     name: 'Team engagement',
     areas: [
-      { id: 'volunteers', name: 'Volunteers & Family Support', pkg: 'TA-009' },
+      {
+        id: 'volunteers',
+        name: 'Volunteers & Family Support',
+        pkg: 'TA-009',
+        href: '/operations/volunteers/',
+      },
       { id: 'communication', name: 'Team Communication', pkg: 'TA-012' },
     ],
   },

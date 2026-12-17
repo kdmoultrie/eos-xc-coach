@@ -5319,3 +5319,109 @@ small.ahead {
   align-items: end;
   gap: 6px;
 }
+
+/* ---------- Documents & Agreements (011-TA.6) ---------- */
+.doc-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doc-tiles button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-tiles button:hover {
+  border-color: var(--accent);
+}
+.doc-queue {
+  display: grid;
+  gap: 6px;
+  max-height: 560px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.doc-queue button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.doc-queue button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.doc-queue small {
+  display: block;
+  color: var(--muted);
+}
+.doc-bar {
+  display: flex;
+  height: 12px;
+  margin: 8px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ring-track);
+}
+.doc-bar .b-ok {
+  background: var(--accent);
+}
+.doc-bar .b-review {
+  background: var(--warning);
+}
+.doc-bar .b-open {
+  background: var(--danger);
+}
+.doc-history {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.doc-json {
+  max-height: 280px;
+  margin: 8px 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ops .selected-row th,
+.ops .selected-row td {
+  background: var(--accent-soft);
+}
+.ops .compliance-matrix select {
+  min-height: 44px;
+}

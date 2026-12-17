@@ -30,7 +30,12 @@ export const OPERATIONS_GROUPS: readonly {
       },
       { id: 'clearance', name: 'Physicals & Clearance', pkg: 'TA-003', href: '/operations/clearance/' },
       { id: 'finance', name: 'Team Finance', pkg: 'TA-004', href: '/operations/finance/' },
-      { id: 'documents', name: 'Documents & Agreements', pkg: 'TA-013' },
+      {
+        id: 'documents',
+        name: 'Documents & Agreements',
+        pkg: 'TA-013',
+        href: '/operations/documents/',
+      },
     ],
   },
   {

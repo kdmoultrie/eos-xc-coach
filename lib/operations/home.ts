@@ -12,6 +12,7 @@ import { APPROVAL_LABEL, scheduleIssues, type HostedEvent } from './hosting';
 import { effective, exceptionQueue, reviewQueue, type RegistrationBook } from './registration';
 import { REQUIREMENTS, coverage, qualification, validity, type StaffBook } from './staff';
 import { slotsFilled, workforce, type VolunteerBook } from './volunteers';
+import { applicable as docApplicable, instState, type DocumentBook } from './documents';
 import { TRAINING_GROUPS } from '../planning/practice';
 import { RecordError } from './errors';
 import { capacity, type Trip } from './travel';
@@ -110,10 +111,10 @@ export interface HomeInput {
   readonly meetops?: MeetOpsBook;
   readonly hosting?: HostedEvent;
   readonly volunteers?: VolunteerBook;
+  readonly documents?: DocumentBook;
 }
 
 const PLANNED_DIMENSIONS: readonly [string, string, string][] = [
-  ['compliance', 'Administrative compliance', 'TA-013'],
   ['communications', 'Required communications', 'TA-012'],
   ['closeout', 'Season closeout preparation', 'TA-001'],
 ];
@@ -278,6 +279,31 @@ export function readiness(x: HomeInput): Dimension[] {
           rule: 'No volunteer records.',
         },
   );
+  const docs = x.documents
+    ? docApplicable(x.documents).filter(
+        (i) => ids.has(i.subject) && x.documents!.requirements.some((r) => r.id === i.requirementId),
+      )
+    : [];
+  linked.push(
+    x.documents
+      ? {
+          id: 'compliance',
+          label: 'Administrative compliance',
+          verified: docs.filter((i) => instState(i, x.today) === 'accepted').length,
+          applicable: docs.length,
+          unit: 'athlete document requirements accepted',
+          rule: 'Published document requirements for rostered athletes in this team context (exemptions excluded; the latest renewal counts), against those accepted by the originating authority and not expired. Acceptance does not clear anyone to participate.',
+        }
+      : {
+          id: 'compliance',
+          label: 'Administrative compliance',
+          planned: 'TA-013',
+          verified: 0,
+          applicable: 0,
+          unit: '',
+          rule: 'No document records.',
+        },
+  );
   const built: Dimension[] = [
     ...linked,
 
@@ -332,6 +358,7 @@ export type Area =
   | 'registration'
   | 'clearance'
   | 'finance'
+  | 'documents'
   | 'staff'
   | 'volunteers'
   | 'facilities'
@@ -343,6 +370,7 @@ export const AREAS: readonly Area[] = [
   'registration',
   'clearance',
   'finance',
+  'documents',
   'staff',
   'volunteers',
   'facilities',
@@ -355,6 +383,7 @@ export const AREA_LABEL: Readonly<Record<Area, string>> = {
   registration: 'Registration & Compliance',
   clearance: 'Physicals & Clearance',
   finance: 'Team Finance',
+  documents: 'Documents & Agreements',
   staff: 'Staff & Credentials',
   volunteers: 'Volunteers & Family Support',
   facilities: 'Facilities & Scheduling',
@@ -390,6 +419,7 @@ export function sampleHome(): HomeBook {
       { area: 'registration', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'clearance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'finance', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
+      { area: 'documents', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'staff', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'volunteers', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
       { area: 'facilities', owner: 'coach-head', status: 'accepted', by: 'coach-head', at },
@@ -723,6 +753,7 @@ export function opsPriorities(x: HomeInput, h: HomeBook): OpsPriority[] {
   if (x.meetops) out.push(...meetPriorities(x, x.meetops, owner('competition')));
   if (x.hosting) out.push(...hostingPriorities(x, x.hosting, owner('hosting')));
   if (x.volunteers) out.push(...volunteerPriorities(x, x.volunteers, owner('volunteers')));
+  if (x.documents) out.push(...documentPriorities(x, x.documents, owner('documents')));
   return out.sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.due ?? '9999').localeCompare(b.due ?? '9999'),
@@ -1375,6 +1406,107 @@ function volunteerPriorities(x: HomeInput, b: VolunteerBook, own: string): OpsPr
       due: null,
       rule: 'Assignments with completion reported and no verification.',
       href,
+    });
+  return out;
+}
+
+/** Document priorities: counts only, no document readiness score; acceptance clears no one. */
+function documentPriorities(x: HomeInput, b: DocumentBook, own: string): OpsPriority[] {
+  const out: OpsPriority[] = [];
+  const href = (tab: string) => `/operations/documents/?tab=${tab}`;
+  const ids = new Set(x.roster.filter((a) => inTeam(x.team, a.group)).map((a) => a.id));
+  const inScope = (subject: string) => ids.has(subject) || !x.roster.some((a) => a.id === subject);
+  const a = docApplicable(b).filter((i) => inScope(i.subject));
+  const st = (i: (typeof a)[number]) => instState(i, x.today);
+  for (const r of b.requirements.filter((z) => z.state === 'published')) {
+    const days = daysBetween(x.today, r.due);
+    const open = a.filter((i) => i.requirementId === r.id && st(i) === 'requested').length;
+    if (open && days <= 14)
+      out.push({
+        id: `doc-due-${r.id}`,
+        level: days < 0 ? 'immediate' : 'dueSoon',
+        area: 'documents',
+        title: `${r.name}: ${plural(open, 'submission')} outstanding`,
+        detail: `${days < 0 ? 'Past due' : `Due ${r.due}`} · supports ${r.dependency}.`,
+        owner: own,
+        due: r.due,
+        rule: 'A published requirement due within 14 days (or past due) with requested instances and nothing received.',
+        href: href('requirements'),
+      });
+  }
+  const correction = a.filter((i) => ['correction', 'incomplete'].includes(st(i))).length;
+  if (correction)
+    out.push({
+      id: 'doc-correction',
+      level: 'dueSoon',
+      area: 'documents',
+      title: `${plural(correction, 'document')} needing correction`,
+      detail: 'Contributor action is required; prior evidence is kept.',
+      owner: own,
+      due: null,
+      rule: 'Applicable instances recorded as incomplete or correction required.',
+      href: href('review'),
+    });
+  const review = a.filter((i) =>
+    ['submitted', 'awaitingReview', 'verificationPending'].includes(st(i)),
+  ).length;
+  if (review)
+    out.push({
+      id: 'doc-review',
+      level: 'verification',
+      area: 'documents',
+      title: `${plural(review, 'submission')} awaiting review or verification`,
+      detail: 'Submission is not verification; clinical evidence goes to the authorized professional.',
+      owner: HEAD,
+      due: null,
+      rule: 'Applicable instances submitted, awaiting review or pending verification.',
+      href: href('review'),
+    });
+  const renew = b.instances.filter(
+    (i) =>
+      inScope(i.subject) &&
+      i.state === 'accepted' &&
+      i.expires !== null &&
+      daysBetween(x.today, i.expires) <= 30 &&
+      !b.instances.some((z) => z.renewalOf === i.id),
+  );
+  if (renew.length)
+    out.push({
+      id: 'doc-renewals',
+      level: 'upcoming',
+      area: 'documents',
+      title: `${plural(renew.length, 'accepted document')} expiring within 30 days`,
+      detail: 'Start renewal; submitting a renewal does not extend the current validity.',
+      owner: own,
+      due: renew.map((i) => i.expires!).sort()[0],
+      rule: 'Accepted evidence expiring within 30 days with no renewal started.',
+      href: href('lifecycle'),
+    });
+  const disp = b.agreements.filter((g) => g.state === 'signaturesComplete').length;
+  if (disp)
+    out.push({
+      id: 'doc-agreements',
+      level: 'verification',
+      area: 'documents',
+      title: `${plural(disp, 'agreement')} signed and awaiting disposition`,
+      detail: 'Complete signatures do not make an agreement effective.',
+      owner: HEAD,
+      due: null,
+      rule: 'Agreements with signature evidence complete and no recorded disposition.',
+      href: href('agreements'),
+    });
+  const wd = b.consents.filter((c) => c.withdrawal && !c.withdrawal.reviewed && inScope(c.subject)).length;
+  if (wd)
+    out.push({
+      id: 'doc-withdrawals',
+      level: 'immediate',
+      area: 'documents',
+      title: `${plural(wd, 'consent withdrawal')} with dependencies to review`,
+      detail: 'Dependent activities are reviewed by their own authority.',
+      owner: HEAD,
+      due: null,
+      rule: 'Consents withdrawn whose dependent activities have not been reviewed.',
+      href: href('consent'),
     });
   return out;
 }

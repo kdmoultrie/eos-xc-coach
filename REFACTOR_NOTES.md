@@ -497,3 +497,25 @@ starts without the missing Package 06 register and training content (those works
 - **Operations frame:** 11 areas built, 4 planned (TA-001 settings, TA-012, TA-013, TA-014).
 - Evidence: gates all pass (unit 209/209); operations acceptance 494/494 (19 volunteer checks plus the axe/overflow/44 px sweep on 6 volunteer screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 994d49a.
+
+## 011-TA.6 — Documents & Agreements (TA-013), coach and staff side — review build on branch `011-ta`
+
+- **New screen:** Documents & Agreements (`/operations/documents/`, `lib/operations/documents.ts`), nine tabs. Coach and staff side only, per the founder ruling. Family submissions, signatures and consents are recorded placeholders; nothing is uploaded, signed, sent or verified outside the app.
+- **Registry:**
+  - Nine fictional document identities (EOS-DOC-…) with classification, sensitivity, owning authority and custodian. Renaming keeps the identity.
+  - Versions move draft → review → authorized → published; the head coach authorizes and publishes, publishing supersedes the earlier version, and published versions never change. Existing instances keep the version they were requested on.
+- **Requirements:** a requirement exists apart from its evidence, with its source authority, contributor, verifier, due date, validity (days, no expiry, or not established) and dependent activity. A draft requests nothing; publishing (head coach) resolves the named people into instances. Notices are left to TA-012.
+- **Review & verification:**
+  - Submission, completeness, verification and acceptance are separate steps, with prior evidence kept on resubmission.
+  - Verification records method, scope and limitations; the person who recorded a submission does not verify it. Clinical and issuer evidence needs the authorized source's reference: a coach never verifies clinical evidence.
+  - Acceptance needs verified evidence and the originating authority's reference (head coach as stand-in), and clears no one to participate.
+  - Correction, dispute, rejection and exemption (a separate authorized disposition, never acceptance) keep history. Restricted evidence shows count and status only.
+- **Agreements:** signing authority is verified apart from role; unverified signers are refused; sequential order is enforced; signatures bind the version. Complete signatures are not effective: every condition plus a recorded disposition is required. Amendments create a new version to re-sign while the original keeps its signatures. EOS does not determine enforceability.
+- **Consent and family authority:** consent is purpose-specific (participation never covers media, research, NIL or health sharing) and granting needs verified grantor authority. Withdrawals list dependent activities and need a recorded review. A family relationship grants none of the four capabilities (access, signing, consent, contribution) by itself. Age transitions use the organization's configured review age (sample 18) and are reviewed, never transferred automatically.
+- **Forms:** draft form builder (add, reorder, remove; a field others depend on can't be removed), conditional preview where hidden fields keep no answers, required-field check, inspectable draft definition. Signature and consent fields are governed workflows, not checkboxes.
+- **Lifecycle & records:** expiry list with renewals that never extend the current validity; renewal, version-impact and review-capacity planners; retention needs a verified policy, a legal hold overrides archive and disposition, and disposition records an authorization without deleting anything.
+- **Command center:** portfolio counts and the 14 TA-013 §6.1 dimensions, never combined into a score; activities waiting on documents.
+- **Operations Home:** Administrative compliance is now a connected dimension (accepted ÷ applicable athlete requirements in team context). Document priorities: submissions outstanding near due dates, corrections, review queue, expiries within 30 days, agreements awaiting disposition, unreviewed consent withdrawals. Documents area added to responsibilities.
+- **Operations frame:** 12 areas built, 3 planned (TA-001 settings, TA-012, TA-014).
+- Evidence: gates all pass (unit 221/221); operations acceptance 568/568 (38 document checks plus the axe/overflow/44 px sweep on 9 document screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 994d49a.

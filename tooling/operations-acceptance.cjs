@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -71,15 +71,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Eleven areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 11 && /In Competition/.test(t),
+    'Twelve areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 12 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 4 &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 3 &&
       /Planned · TA-014/.test(t) &&
-      /Planned · TA-013/.test(t),
+      /Planned · TA-012/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
   check(
@@ -103,7 +103,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   check(
     'H3',
     'Readiness: areas not built show Not connected with their package',
-    (await page.locator('.readiness-grid > li.planned').count()) === 3 &&
+    (await page.locator('.readiness-grid > li.planned').count()) === 2 &&
       /Planned · TA-012/.test(await dim('Required communications').innerText()),
   );
   check(
@@ -2010,6 +2010,314 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     !/Volunteer coverage\s*Not connected/.test(t) && /volunteer (request|slot|assignment)/.test(t),
   );
 
+  // ---------- Documents & Agreements (TA-013) ----------
+  await go('operations/documents/');
+  t = await main();
+  check(
+    'DO1',
+    'Command center: fourteen independent dimensions, portfolio counts, no readiness score',
+    (await page.locator('.readiness-grid > li').count()) === 14 &&
+      /32\s*Applicable requirements/.test(t) &&
+      /11\s*Accepted requirements/.test(t) &&
+      /no document readiness score/.test(t) &&
+      /does not establish participation\s+readiness/.test(t),
+  );
+  await go('operations/documents/?tab=documents');
+  await page.getByRole('button', { name: 'Season commitment agreement', exact: true }).click();
+  await settle();
+  await field('Rename document').fill('Season commitment agreement (2027)');
+  await btn('Rename').click();
+  await settle();
+  check(
+    'DO2',
+    'Renaming keeps the persistent identity',
+    /EOS-DOC-000184 is unchanged/.test(await msg()) &&
+      /Season commitment agreement \(2027\)/.test(await main()),
+  );
+  await actAs('Assistant Coach');
+  await btn('Review 2.1').click();
+  await settle();
+  check('DO3', 'Only the head coach authorizes a version', await btn('Authorize 2.1').isDisabled());
+  await actAs('Head Coach');
+  await btn('Authorize 2.1').click();
+  await settle();
+  check(
+    'DO4',
+    'Publishing shows its effect on existing instances first',
+    /keep their\s+version/.test(await main()),
+  );
+  await btn('Publish 2.1').click();
+  await settle();
+  t = await main();
+  check(
+    'DO5',
+    'Publishing supersedes the earlier version; published versions are kept',
+    (t.match(/Superseded/g) || []).length === 2 && /Version 2\.1\s*Published/.test(t),
+  );
+  await go('operations/documents/?tab=requirements');
+  const rq = (txt) => page.locator('.ops-main .obs-log > li', { hasText: txt });
+  check(
+    'DO6',
+    'A draft requirement requests nothing',
+    /Draft: nothing requested/.test(await rq('Equipment assignment agreement').innerText()),
+  );
+  await actAs('Assistant Coach');
+  check('DO7', 'Only the head coach publishes a requirement', await btn('Publish requirement').isDisabled());
+  await actAs('Head Coach');
+  await btn('Publish requirement').click();
+  await settle();
+  check(
+    'DO8',
+    'Publishing resolves 12 people; notices go through Team Communication',
+    /published for 12 people/.test(await msg()) &&
+      /0\/12 accepted/.test(await rq('Equipment assignment agreement').innerText()),
+  );
+  check(
+    'DO9',
+    'Collection planner: 240 instances, 24 awaiting, 75.0% coverage, 60 unresolved',
+    /240 requirement instances · 24 awaiting submission · accepted coverage 75\.0% · 60 unresolved/.test(
+      await main(),
+    ),
+  );
+  await btn('Create draft requirement').click();
+  await settle();
+  check('DO10', 'A requirement needs a name and source', /Name the requirement/.test(await msg()));
+
+  await go('operations/documents/?tab=review');
+  await field('Status').selectOption({ label: 'Submitted (recorded)' });
+  await field('Requirement').selectOption({ label: 'Season registration form' });
+  await settle();
+  await page.locator('.doc-queue button').first().click();
+  await btn('Mark incomplete').click();
+  await settle();
+  check('DO11', 'Incomplete needs a note of what is missing', /what is missing/.test(await msg()));
+  await field('what is missing').fill('Emergency contact missing');
+  await btn('Mark incomplete').click();
+  await settle();
+  await actAs('Assistant Coach');
+  await field('evidence received').fill('Registration form (corrected scan)');
+  await btn('Record submission').click();
+  await settle();
+  await btn('Mark complete').click();
+  await settle();
+  t = await main();
+  check(
+    'DO12',
+    'Completeness is reviewed apart from verification; prior evidence kept',
+    /Awaiting review/.test(t) && /Registration form \(corrected scan\)/.test(t),
+  );
+  check('DO13', 'Only the head coach records verification', await btn('Record verification').isDisabled());
+  await actAs('Head Coach');
+  await btn('Record verification').click();
+  await settle();
+  check('DO14', 'Verification records what it covered', /verification covered/.test(await msg()));
+  await field('Verification scope').fill('Fields and guardian signer present');
+  await btn('Record verification').click();
+  await settle();
+  await btn('Record acceptance').click();
+  await settle();
+  check(
+    'DO15',
+    'Acceptance needs the originating authority reference',
+    /originating authority/.test(await msg()),
+  );
+  await field('Originating authority reference').fill('TA-002 record 44');
+  await btn('Record acceptance').click();
+  await settle();
+  check(
+    'DO16',
+    'Accepted, and acceptance clears no one to participate',
+    /clears no one to participate/.test(await msg()) && /TA-002 record 44 · no expiry/.test(await main()),
+  );
+  await field('Status').selectOption({ label: 'Verification pending' });
+  await field('Requirement').selectOption({ label: 'Current physical examination evidence' });
+  await settle();
+  await page.locator('.doc-queue button', { hasText: 'Sydney Reed' }).click();
+  await settle();
+  check(
+    'DO17',
+    'Restricted evidence: count and status only, contents not shown',
+    /restricted item\(s\): contents not shown/.test(await main()),
+  );
+  await field('Verification method').fill('Reviewed copy');
+  await field('Verification scope').fill('Exam date');
+  await btn('Record verification').click();
+  await settle();
+  check(
+    'DO18',
+    'A coach never verifies clinical evidence: the professional reference is required',
+    /authorized professional/.test(await msg()),
+  );
+
+  await go('operations/documents/?tab=agreements');
+  const ag = (ref) => page.locator('.ops-main .obs-log > li', { hasText: `${ref} ·` });
+  const pt = (ref, n) => ag(ref).locator('.asg-list li', { hasText: n });
+  await pt('AGR-2027-001', 'Guardian A').getByRole('button', { name: 'Record signature' }).click();
+  await settle();
+  check('DO19', 'An unverified signer is refused', /authority is not verified/.test(await msg()));
+  await pt('AGR-2027-001', 'Organization representative')
+    .getByRole('button', { name: 'Record signature' })
+    .click();
+  await settle();
+  check('DO20', 'Sequential signing keeps order', /earlier signers/.test(await msg()));
+  await field('AGR-2027-001 reference').fill('Guardianship record G-1');
+  await pt('AGR-2027-001', 'Guardian A').getByRole('button', { name: 'Verify authority' }).click();
+  await settle();
+  await pt('AGR-2027-001', 'Guardian A').getByRole('button', { name: 'Record signature' }).click();
+  await settle();
+  await pt('AGR-2027-001', 'Organization representative')
+    .getByRole('button', { name: 'Record signature' })
+    .click();
+  await settle();
+  check(
+    'DO21',
+    'All signatures bound to v2.0: evidence complete, not effective',
+    /Signature evidence complete/.test(await ag('AGR-2027-001').innerText()) &&
+      (await ag('AGR-2027-001').innerText()).match(/signed v2\.0/g).length === 3,
+  );
+  await field('AGR-2027-002 reference').fill('Org disposition 7');
+  await ag('AGR-2027-002').getByRole('button', { name: 'Record effective disposition' }).click();
+  await settle();
+  check('DO22', 'Effectiveness waits for every condition', /Conditions outstanding/.test(await msg()));
+  await ag('AGR-2027-002').getByLabel('Condition: Commitment fee arrangement recorded (TA-004)').click();
+  await settle();
+  await ag('AGR-2027-002').getByRole('button', { name: 'Record effective disposition' }).click();
+  await settle();
+  await field('AGR-2027-002 amended version').fill('2.1');
+  await ag('AGR-2027-002').getByRole('button', { name: 'Draft amendment' }).click();
+  await settle();
+  t = await main();
+  check(
+    'DO23',
+    'Amendment: a new draft to re-sign; the original keeps its signatures',
+    /AGR-2027-002-A1 · /.test(t) &&
+      /amends AGR-2/.test(t) &&
+      /Amended/.test(await ag('AGR-2027-002').innerText()) &&
+      /original keeps its signatures/.test(await msg()),
+  );
+
+  await go('operations/documents/?tab=consent');
+  const cn = (txt) => page.locator('.ops-main .obs-log > li', { hasText: txt });
+  await cn('Avery Carter · Media use').getByRole('button', { name: 'Record grant' }).click();
+  await settle();
+  check(
+    'DO24',
+    'Consent needs verified grantor authority',
+    /consent authority is not verified/.test(await msg()),
+  );
+  await actAs('Assistant Coach');
+  check(
+    'DO25',
+    'A withdrawal lists its dependencies; only the head coach records their review',
+    /Affects Season Opener travel \(TA-006\)/.test(await cn('Sydney Reed · Travel').innerText()) &&
+      (await cn('Sydney Reed · Travel')
+        .getByRole('button', { name: 'Record dependency review' })
+        .isDisabled()),
+  );
+  await actAs('Head Coach');
+  await cn('Sydney Reed · Travel').getByRole('button', { name: 'Record dependency review' }).click();
+  await settle();
+  t = await main();
+  check(
+    'DO26',
+    'Consent is purpose-specific; dependency review recorded',
+    /dependencies reviewed/.test(await cn('Sydney Reed · Travel').innerText()) &&
+      /participation does not authorize media/.test(t),
+  );
+  await page.getByLabel('Guardian S (fictional) Document access').selectOption('authorized');
+  await settle();
+  check(
+    'DO27',
+    'A family relationship grants nothing by itself; capabilities are separate',
+    /Verify the relationship/.test(await msg()) &&
+      (await page.getByLabel('Relative J2 (fictional) Signing authority').inputValue()) === 'none',
+  );
+  check(
+    'DO28',
+    'Age transitions are reviewed; nothing transfers automatically',
+    /Avery Carter\s*Reaches review age Thu, Sep 2/.test(t) && /Nothing transfers automatically/.test(t),
+  );
+
+  await go('operations/documents/?tab=forms');
+  const fd = () => page.locator('.panel', { hasText: 'Conditional preview' });
+  t = await fd().innerText();
+  check(
+    'DO29',
+    'Conditional form: 8 of 10 fields apply; required gaps listed',
+    /8 of 10 fields apply/.test(t) &&
+      /Required and unanswered: Trip, Emergency contact, Guardian authorization/.test(t),
+  );
+  await field('Transportation arrangement').selectOption('Independent transportation');
+  await page.getByLabel('Participant is a minor', { exact: true }).click();
+  await settle();
+  t = await fd().innerText();
+  check(
+    'DO30',
+    'Changing answers swaps the applicable sections',
+    /Independent transportation details/.test(t) &&
+      !/Team transportation information/.test(t) &&
+      !/Guardian authorization/.test(t) &&
+      /7 of 10 fields apply/.test(t),
+  );
+  await page.getByRole('button', { name: 'Remove Transportation arrangement' }).click();
+  await settle();
+  check('DO31', 'A field other fields depend on cannot be removed', /depend on this one/.test(await msg()));
+  await field('Field label').fill('Medication note');
+  await btn('Add field').click();
+  await settle();
+  await page.getByRole('button', { name: 'Inspect draft definition' }).click();
+  check(
+    'DO32',
+    'Fields are added to a draft definition that can be inspected',
+    /"label": "Medication note"/.test(await page.locator('.doc-json').innerText()) &&
+      /"state": "draft"/.test(await page.locator('.doc-json').innerText()),
+  );
+
+  await go('operations/documents/?tab=lifecycle');
+  t = await main();
+  check(
+    'DO33',
+    'Planners: 23 days inside the window; 25 need action; 15.5 h vs 6 h, 258%',
+    /23 days until expiration · prepare from Tue, Jul 6 · Inside the preparation window/.test(t) &&
+      /25 instances need action · 35 with no additional action assumed/.test(t) &&
+      /Demand 15\.5 h · capacity 6 h · shortfall 9\.5 h · demand 258% of capacity/.test(t),
+  );
+  const ex = page.locator('.ops-main .supp-rows > li', { hasText: 'Avery Carter · Current physical' });
+  await ex.getByRole('button', { name: 'Start renewal' }).click();
+  await settle();
+  check(
+    'DO34',
+    'Renewal starts a new request and never extends the current validity',
+    /current validity is unchanged/.test(await msg()) &&
+      /Expires Thu, Aug 5.*renewal requested/s.test(await ex.innerText()),
+  );
+  const rec = page.locator('.ops-main .supp-rows > li', { hasText: 'Team policy acknowledgment' });
+  await rec.getByRole('button', { name: 'Place hold' }).click();
+  await settle();
+  check('DO35', 'A legal hold needs its reference', /hold reference/.test(await msg()));
+  await field('Policy, hold or disposition reference').fill('LH-1');
+  await rec.getByRole('button', { name: 'Place hold' }).click();
+  await settle();
+  await rec.getByRole('button', { name: 'Mark inactive' }).click();
+  await settle();
+  await rec.getByRole('button', { name: 'Archive' }).click();
+  await settle();
+  check('DO36', 'A legal hold overrides archive and disposition', /legal hold overrides/.test(await msg()));
+  await go('operations/documents/?tab=access');
+  check(
+    'DO37',
+    'Access: clinical records not shown; restricted evidence count and status only',
+    /Not shown \(restricted custodian\)/.test(await main()) && /Count and status only/.test(await main()),
+  );
+  await go('operations/');
+  t = await main();
+  check(
+    'DO38',
+    'Operations Home: Administrative compliance connected; document priorities',
+    !/Administrative compliance\s*Not connected/.test(t) &&
+      /(awaiting review or verification|needing correction|outstanding)/.test(t),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -2065,6 +2373,15 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/volunteers/?tab=meals', 'vol-meals', '.dosage'],
     ['operations/volunteers/?tab=planners', 'vol-planners', '.calc-result'],
     ['operations/volunteers/?tab=access', 'vol-access', '.ops-main .panel'],
+    ['operations/documents/', 'doc-command', '.readiness-grid'],
+    ['operations/documents/?tab=documents', 'doc-registry', '.dosage'],
+    ['operations/documents/?tab=requirements', 'doc-requirements', '.doc-bar'],
+    ['operations/documents/?tab=review', 'doc-review', '.doc-queue'],
+    ['operations/documents/?tab=agreements', 'doc-agreements', '.asg-list'],
+    ['operations/documents/?tab=consent', 'doc-consent', '.compliance-matrix'],
+    ['operations/documents/?tab=forms', 'doc-forms', '.avail-banner'],
+    ['operations/documents/?tab=lifecycle', 'doc-lifecycle', '.calc-result'],
+    ['operations/documents/?tab=access', 'doc-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

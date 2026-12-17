@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Team Communication (EOS-TA-012), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Team Communication (EOS-TA-012), Operational Intelligence (EOS-TA-014), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -71,14 +71,14 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   check(
     'F2',
-    'Thirteen areas are built; Competition Management points to Competition',
-    (await page.locator('.ops-nav a').count()) === 13 && /In Competition/.test(t),
+    'Fourteen areas are built; Competition Management points to Competition',
+    (await page.locator('.ops-nav a').count()) === 14 && /In Competition/.test(t),
   );
   check(
     'F3',
     'Planned areas carry their package number and are not links',
-    (await page.locator('.ops-nav .ops-planned').count()) === 2 &&
-      /Planned · TA-014/.test(t) &&
+    (await page.locator('.ops-nav .ops-planned').count()) === 1 &&
+      !/Planned · TA-014/.test(t) &&
       /Planned · TA-001/.test(t),
   );
   check('F4', 'No "later cumulative release" placeholder remains', !/later cumulative release/.test(t));
@@ -2570,6 +2570,209 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       /(awaiting approval|blocked or no longer valid|delivery exception|needing a response)/.test(t),
   );
 
+  // ---------- Operational Intelligence (TA-014) ----------
+  await go('operations/intelligence/');
+  t = await main();
+  check(
+    'IN1',
+    'Command brief: five counts, next competition, not a readiness score',
+    (await page.locator('.doc-tiles > li').count()) === 5 &&
+      /Next competition: Season Opener/.test(t) &&
+      /not a readiness score/.test(t),
+  );
+  await page
+    .locator('.obs-log > li')
+    .first()
+    .getByRole('button', { name: /^Explain / })
+    .click();
+  await settle();
+  t = await main();
+  check(
+    'IN2',
+    'A finding explains its rule, source, responsible authority and uncertainty',
+    /Rule/.test(t) &&
+      /Source/.test(t) &&
+      /Responsible authority/.test(t) &&
+      /Uncertainty/.test(t) &&
+      /Open in /.test(t),
+  );
+  await btn('Acknowledge').click();
+  await settle();
+  check(
+    'IN3',
+    'Acknowledging a finding resolves nothing',
+    /stays open/.test(await msg()) && /acknowledgment resolves nothing/.test(await main()),
+  );
+  await go('operations/intelligence/?tab=readiness');
+  t = await main();
+  check(
+    'IN4',
+    'Sixteen independent dimensions with authorities; unknown and restricted shown; no composite score',
+    (await page.locator('.ops-main table tbody tr').count()) === 16 &&
+      /Operational continuity[\s\S]*?Unknown/.test(t) &&
+      /Athletic clearance[\s\S]*?Restricted/.test(t) &&
+      /not a composite score/.test(t),
+  );
+  await field('Team context').selectOption('boys');
+  await settle();
+  check(
+    'IN5',
+    'Readiness follows the team context',
+    /Boys/.test(await page.locator('.ops-main .panel').first().innerText()),
+  );
+  await go('operations/intelligence/?tab=findings');
+  await field('Risk title').fill('Charter bus breakdown reported');
+  await btn('Record risk').click();
+  await settle();
+  check('IN6', 'A risk needs supporting evidence', /evidence/.test(await msg()));
+  await field('Potential consequence').selectOption('major');
+  await field('Evidence basis').selectOption('unverified');
+  await field('Supporting evidence').fill('Parent text message (unverified)');
+  await settle();
+  check(
+    'IN7',
+    'Routing is a rule with its reason, never a probability',
+    /Critical review: Major consequence reported but unverified/.test(await main()),
+  );
+  await btn('Record risk').click();
+  await settle();
+  await actAs('Assistant Coach');
+  check(
+    'IN8',
+    'Only the head coach closes a risk',
+    await page
+      .locator('.ops-main .obs-log > li', { hasText: 'Charter bus breakdown' })
+      .getByRole('button', { name: 'Close risk' })
+      .isDisabled(),
+  );
+  await actAs('Head Coach');
+  await go('operations/intelligence/?tab=dependencies');
+  t = await main();
+  check(
+    'IN9',
+    'Season Opener dependencies read the trip created in Travel and the other records',
+    (await page.locator('.ops-main .obs-log > li').count()) === 9 &&
+      /Trip (draft|planning|approvalReview|authorized|preparation|active)/.test(t) &&
+      /\d+ travelers · \d+ usable seats/.test(t) &&
+      /Trip permissions accepted/.test(t),
+  );
+  await field('Dependency').selectOption({ label: 'Transport budget available' });
+  await field('Depends on').selectOption({ label: 'Itinerary communication published' });
+  await btn('Add dependency').click();
+  await settle();
+  check('IN10', 'A circular dependency is refused', /circular/.test(await msg()));
+  await field('Dependency').selectOption({ label: 'Itinerary communication published' });
+  await field('Depends on').selectOption({ label: 'Qualified staff coverage' });
+  await btn('Add dependency').click();
+  await settle();
+  t = await main();
+  check(
+    'IN11',
+    'Dependencies added; deadlines keep their kind',
+    /Depends on: Trip authorized, Qualified staff coverage/.test(t) &&
+      /Submission deadline/.test(t) &&
+      /Expiration date/.test(t) &&
+      /Published schedule/.test(t),
+  );
+  await go('operations/intelligence/?tab=decisions');
+  const nba = () => page.locator('.ops-main .obs-log > li').first();
+  await actAs('Assistant Coach');
+  check(
+    'IN12',
+    'Only the head coach records dispositions',
+    await nba()
+      .getByRole('button', { name: /^Accept / })
+      .isDisabled(),
+  );
+  await actAs('Head Coach');
+  await nba()
+    .getByRole('button', { name: /^Defer / })
+    .click();
+  await settle();
+  check('IN13', 'Deferring needs a reason', /reason/.test(await msg()));
+  await nba()
+    .getByRole('button', { name: /^Accept / })
+    .click();
+  await settle();
+  await nba()
+    .getByRole('button', { name: /^Record execution/ })
+    .click();
+  await settle();
+  check('IN14', 'Execution needs the workflow reference', /workflow reference/.test(await msg()));
+  await nba()
+    .locator('label.field', { hasText: 'workflow reference' })
+    .locator('input')
+    .fill('Reviewed in source area');
+  await nba()
+    .getByRole('button', { name: /^Record execution/ })
+    .click();
+  await settle();
+  await nba()
+    .getByRole('button', { name: /^Verify outcome/ })
+    .click();
+  await settle();
+  check(
+    'IN15',
+    'Accepted is not executed, and executed is not resolved while the condition is still observed',
+    /still observed/.test(await msg()) && /Executed: outcome not verified/.test(await nba().innerText()),
+  );
+  await page.getByLabel(/^Review unresolved participation dependencies$/).click();
+  await settle();
+  check('IN16', 'Agenda ticks record acknowledgment only', /1\/7 reviewed/.test(await main()));
+  await go('operations/intelligence/?tab=forecasting');
+  t = await main();
+  check(
+    'IN17',
+    'Laboratories reproduce the package examples',
+    /Critical path 8 days · planning margin 2 days/.test(t) &&
+      /Projected \$17,200 · budget margin \$800/.test(t) &&
+      /32 units remaining · shortfall 4/.test(t) &&
+      /Planning capacity 36\.0 h · shortfall 12\.0 h/.test(t) &&
+      /90 minutes of overlap/.test(t) &&
+      /Demand 50 · capacity 48 · 2 more seats needed · 0 spare/.test(t) &&
+      /100 athletes · 500 requirement instances · 50\.0 h review · uniform shortfall 5/.test(t) &&
+      /A: margin \$300 · 2 seats short · \$44 per traveler/.test(t) &&
+      /B: margin −\$200 · 0 seats short · \$54 per traveler/.test(t),
+  );
+  await btn('Save transportation demand scenario').click();
+  await settle();
+  await actAs('Assistant Coach');
+  check(
+    'IN18',
+    'Only the head coach adopts a scenario',
+    await page.getByRole('button', { name: 'Adopt SCN-1' }).isDisabled(),
+  );
+  await actAs('Head Coach');
+  await page.getByRole('button', { name: 'Adopt SCN-1' }).click();
+  await settle();
+  check('IN19', 'Adoption needs a reference', /reference/.test(await msg()));
+  await field('Adoption or rejection reference').fill('Travel decision T-4');
+  await page.getByRole('button', { name: 'Adopt SCN-1' }).click();
+  await settle();
+  check(
+    'IN20',
+    'An adopted scenario changes no source record',
+    /source records unchanged/.test(await msg()) && /Adopted \(Travel decision T-4\)/.test(await main()),
+  );
+  await go('operations/intelligence/?tab=performance');
+  t = await main();
+  check(
+    'IN21',
+    'Indicators name population and period; throughput is not staff performance',
+    /Population/.test(t) &&
+      /A: 5\.00 reviews\/h · B: 4\.00 reviews\/h/.test(t) &&
+      /not staff performance/.test(t),
+  );
+  await field('Program B reviewer hours').fill('0');
+  await settle();
+  check('IN22', 'A zero denominator is Not applicable', /B: not applicable/.test(await main()));
+  await go('operations/intelligence/?tab=access');
+  check(
+    'IN23',
+    'Access: XC Intelligence not connected; clearance minimum necessary',
+    /Not connected/.test(await main()) && /Minimum-necessary projection only/.test(await main()),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -2643,6 +2846,14 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/communication/?tab=campaigns', 'com-campaigns', '.asg-list'],
     ['operations/communication/?tab=safety', 'com-safety', '.compliance-matrix'],
     ['operations/communication/?tab=access', 'com-access', '.ops-main .panel'],
+    ['operations/intelligence/', 'int-command', '.doc-tiles'],
+    ['operations/intelligence/?tab=readiness', 'int-readiness', '.calc-result'],
+    ['operations/intelligence/?tab=findings', 'int-findings', '.doc-queue'],
+    ['operations/intelligence/?tab=dependencies', 'int-dependencies', '.obs-log'],
+    ['operations/intelligence/?tab=decisions', 'int-decisions', '.obs-log'],
+    ['operations/intelligence/?tab=forecasting', 'int-forecasting', '.calc-result'],
+    ['operations/intelligence/?tab=performance', 'int-performance', '.calc-result'],
+    ['operations/intelligence/?tab=access', 'int-access', '.ops-main .panel'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

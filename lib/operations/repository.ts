@@ -12,6 +12,7 @@ import { sampleStaff, type StaffBook } from './staff';
 import { sampleVolunteers, type VolunteerBook } from './volunteers';
 import { sampleDocuments, type DocumentBook } from './documents';
 import { sampleCommunications, type CommunicationBook } from './communications';
+import { sampleIntel, type IntelBook } from './opsintel';
 import { sampleEquipment } from './seed';
 import type { Trip } from './travel';
 
@@ -40,6 +41,8 @@ export interface OperationsRepository {
   saveDocuments(b: DocumentBook): Promise<void>;
   communications(): Promise<CommunicationBook>;
   saveCommunications(b: CommunicationBook): Promise<void>;
+  intel(): Promise<IntelBook>;
+  saveIntel(b: IntelBook): Promise<void>;
   trips(): Promise<Trip[]>;
   trip(id: string): Promise<Trip | undefined>;
   saveTrip(t: Trip): Promise<void>;
@@ -115,6 +118,13 @@ export class MemoryOperationsRepository implements OperationsRepository {
   }
   async saveCommunications(b: CommunicationBook) {
     this.comms = b;
+  }
+  private intl: IntelBook = sampleIntel();
+  async intel() {
+    return this.intl;
+  }
+  async saveIntel(b: IntelBook) {
+    this.intl = b;
   }
   async saveClearance(b: ClearanceBook) {
     this.cl = b;
@@ -251,6 +261,12 @@ export class BrowserOperationsRepository implements OperationsRepository {
     return this.book<CommunicationBook>('communications', sampleCommunications);
   }
   saveCommunications(b: CommunicationBook) {
+    return this.putBook(b);
+  }
+  intel() {
+    return this.book<IntelBook>('intel', sampleIntel);
+  }
+  saveIntel(b: IntelBook) {
     return this.putBook(b);
   }
   async home() {

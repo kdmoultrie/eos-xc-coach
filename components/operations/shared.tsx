@@ -6,7 +6,7 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CalendarDays, GitPullRequest, Inbox, ListTodo, Search } from 'lucide-react';
 import { ALL_AREAS, OPERATIONS_GROUPS } from '../../lib/operations/areas';
 import { NAV_AREA, allowed } from '../../lib/operations/delegation';
 import { returnTarget } from '../../lib/operations/links';
@@ -14,6 +14,15 @@ import { onExternalChange } from '../../lib/operations/sync';
 import { SAMPLE_COACHES } from '../../lib/planning/seed';
 import { DelegationGate, useDelegation } from './delegation';
 import { StateNote } from './states';
+
+// TA15-D014/D016: quick access to the shared tools from every Operations page.
+const TOOLS: [string, string, string, typeof Search][] = [
+  ['tools-actions', 'Action Center', '/operations/actions/', ListTodo],
+  ['tools-calendar', 'Calendar', '/operations/calendar/', CalendarDays],
+  ['tools-inbox', 'Inbox', '/operations/inbox/', Inbox],
+  ['tools-workflows', 'Workflows', '/operations/workflows/', GitPullRequest],
+  ['tools-search', 'Search', '/operations/search/', Search],
+];
 
 export function OperationsLayout({ current, children }: { current: string; children: ReactNode }) {
   const router = useRouter();
@@ -76,6 +85,13 @@ export function OperationsLayout({ current, children }: { current: string; child
         </select>
       </label>
       <div className="ops-main">
+        <nav className="ops-tools" aria-label="Shared tools">
+          {TOOLS.map(([id, label, href, Icon]) => (
+            <Link key={id} href={href} aria-current={current === id ? 'page' : undefined}>
+              <Icon size={16} aria-hidden="true" /> {label}
+            </Link>
+          ))}
+        </nav>
         <Suspense fallback={null}>
           <BackLink />
         </Suspense>

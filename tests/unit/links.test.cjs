@@ -28,6 +28,8 @@ test('returnTarget accepts only in-app paths and labels known views', () => {
     'Operational Intelligence',
   );
   assert.equal(l.returnTarget('/competition/meet-operations/?meet=c1').label, 'previous view');
+  assert.equal(l.returnTarget('/operations/search/?q=avery').label, 'Search');
+  assert.equal(l.returnTarget('/operations/actions/?state=completed').label, 'Action Center');
   for (const bad of [
     null,
     '',

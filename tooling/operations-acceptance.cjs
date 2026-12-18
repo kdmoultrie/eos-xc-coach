@@ -2992,6 +2992,183 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     /Not connected/.test(await main()) && /Minimum-necessary projection only/.test(await main()),
   );
 
+  // ---------- Shared tools (TA-015 D014, D031–D064) ----------
+  await go('operations/registration/');
+  check(
+    'TL1',
+    'Every Operations page offers the five shared tools',
+    (await page.locator('.ops-tools a').count()) === 5 &&
+      /Action Center[\s\S]*Calendar[\s\S]*Inbox[\s\S]*Workflows[\s\S]*Search/.test(
+        await page.locator('.ops-tools').innerText(),
+      ),
+  );
+  await page.locator('.ops-tools a', { hasText: 'Action Center' }).click();
+  await page.waitForURL(/operations\/actions\//);
+  await page.waitForTimeout(900);
+  const nActions = await page.locator('.doc-queue > li').count();
+  check(
+    'TL2',
+    'Action Center lists one action per source condition, each with its rule and source',
+    nActions > 0 && /Condition still observed in its area/.test(await main()) && /Rule/.test(await main()),
+  );
+  await btn('Start').click();
+  await settle();
+  check(
+    'TL3',
+    'Starting an action records it',
+    /Action started/.test(await msg()) && /In progress/.test(await main()),
+  );
+  await btn('Complete').click();
+  await settle();
+  check('TL4', 'Completion needs evidence', /completion evidence/.test(await msg()));
+  await field('Note or completion evidence').fill('Followed up in the source area');
+  await btn('Complete').click();
+  await settle();
+  check(
+    'TL5',
+    'Completing an action verifies nothing in the area',
+    /source is not verified/.test(await msg()) &&
+      (await page.locator('.ops-main .doc-queue > li').count()) === nActions - 1,
+  );
+  await field('Action state').selectOption({ label: 'Completed' });
+  await settle();
+  check(
+    'TL6',
+    'Completed actions stay visible with their evidence; the filter is in the address',
+    /state=completed/.test(page.url()) &&
+      /Completed, not verified/.test(await main()) &&
+      /Followed up in the source area/.test(await main()),
+  );
+  await field('Action state').selectOption({ value: 'active' });
+  await settle();
+  await field('Review by').selectOption({ label: 'Assistant Coach' });
+  await btn('Request review').click();
+  await settle();
+  check('TL7', 'A review request goes to the reviewer’s inbox', /Review requested/.test(await msg()));
+  await actAs('Assistant Coach');
+  await settle();
+  check(
+    'TL8',
+    'The assistant cannot assign or cancel actions',
+    (await field('Assign to').isDisabled()) && (await btn('Cancel action').isDisabled()),
+  );
+  await page.locator('.ops-tools a', { hasText: 'Inbox' }).click();
+  await page.waitForURL(/operations\/inbox\//);
+  await page.waitForTimeout(900);
+  await field('Category').selectOption({ label: 'Workflow activity' });
+  await field('Owner').selectOption({ label: 'Mine' });
+  await settle();
+  const reviewItem = page.locator('.inbox-list li', { hasText: 'Review requested' }).first();
+  check(
+    'TL9',
+    'The review request is in the assistant’s inbox, unread',
+    /Unread · Review requested/.test(await reviewItem.innerText()),
+  );
+  await reviewItem.locator('button').click();
+  await settle();
+  check(
+    'TL10',
+    'Opening an item marks it read',
+    !/Unread ·/.test(
+      await page.locator('.inbox-list li', { hasText: 'Review requested' }).first().innerText(),
+    ),
+  );
+  await btn('Acknowledge').click();
+  await settle();
+  t = await main();
+  check(
+    'TL11',
+    'Read, acknowledged and resolved stay separate',
+    /Acknowledged\s*Acknowledged/.test(t) && /Resolved\s*Open in its area/.test(t),
+  );
+  await actAs('Head Coach');
+  await page.locator('.ops-tools a', { hasText: 'Calendar' }).click();
+  await page.waitForURL(/operations\/calendar\//);
+  await page.waitForTimeout(900);
+  t = await main();
+  check(
+    'TL12',
+    'The calendar shows source records with status and time zone',
+    /Season Opener[\s\S]*?Confirmed/.test(t) && /Eastern/.test(t) && /Facilities \(TA-011\)/.test(t),
+  );
+  await field('Calendar view').selectOption({ label: 'Week' });
+  await settle();
+  const wk = await page.locator('.exception-entry .ops-context', { hasText: 'Week of' }).innerText();
+  await btn('Next week').click();
+  await settle();
+  check(
+    'TL13',
+    'Week view shows seven days and moves by week; view and week are in the address',
+    (await page.locator('.cal-week > li').count()) === 7 &&
+      /view=week/.test(page.url()) &&
+      /week=2027-07-19/.test(page.url()) &&
+      (await page.locator('.exception-entry .ops-context', { hasText: 'Week of' }).innerText()) !== wk,
+  );
+  check(
+    'TL14',
+    'Collisions are shown for review and never cancel anything',
+    /nothing is cancelled automatically/.test(await main()),
+  );
+  await page.locator('.ops-tools a', { hasText: 'Workflows' }).click();
+  await page.waitForURL(/operations\/workflows\//);
+  await page.waitForTimeout(900);
+  t = await main();
+  check(
+    'TL15',
+    'Rollover preview: what carries forward and what never does',
+    /Athlete memberships to re-confirm\s*48/.test(t) &&
+      /Never carried forward/i.test(t) &&
+      /Accepted documents/.test(t),
+  );
+  await actAs('Assistant Coach');
+  check('TL16', 'Only the head coach starts a rollover', await btn('Start draft rollover').isDisabled());
+  await actAs('Head Coach');
+  await btn('Start draft rollover').click();
+  await settle();
+  check('TL17', 'The rollover is a draft that changes no record', /No record changes/.test(await msg()));
+  await btn('Start draft rollover').click();
+  await settle();
+  check('TL18', 'A workflow starts only once per source', /already running/.test(await msg()));
+  const startRenewal = page.getByRole('button', { name: /^Start renewal exception for / }).first();
+  const hasCandidate = (await startRenewal.count()) === 1;
+  await startRenewal.click();
+  await settle();
+  await btn('Complete current step').click();
+  await settle();
+  await btn('Complete current step').click();
+  await settle();
+  t = await main();
+  check(
+    'TL19',
+    'A renewal exception starts from its source event; an unmet prerequisite needs manual intervention',
+    hasCandidate && /Needs manual intervention: No renewal has been started/.test(t) && /Exception/.test(t),
+  );
+  await page.locator('.ops-tools a', { hasText: 'Search' }).click();
+  await page.waitForURL(/operations\/search\//);
+  await page.waitForTimeout(700);
+  await field('Search for').fill('Avery');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await settle();
+  check(
+    'TL20',
+    'Search groups results by source, and the query is in the address',
+    /q=Avery/.test(page.url()) &&
+      (await page.locator('.search-group h4', { hasText: 'Athletes' }).count()) === 1,
+  );
+  await page.locator('.search-group a', { hasText: 'Avery Carter' }).first().click();
+  await page.waitForTimeout(900);
+  check(
+    'TL21',
+    'A search result keeps the way back to the search',
+    /from=%2Foperations%2Fsearch%2F%3Fq%3DAvery/.test(page.url()),
+  );
+  await go('operations/search/?q=zzzz');
+  check(
+    'TL22',
+    'No results says what search covers',
+    /No results/.test(await main()) && /never searched/.test(await main()),
+  );
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -3073,6 +3250,12 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/intelligence/?tab=forecasting', 'int-forecasting', '.calc-result'],
     ['operations/intelligence/?tab=performance', 'int-performance', '.calc-result'],
     ['operations/intelligence/?tab=access', 'int-access', '.ops-main .panel'],
+    ['operations/actions/', 'tool-actions', '.doc-queue'],
+    ['operations/calendar/', 'tool-calendar', '.cal-list'],
+    ['operations/calendar/?view=week', 'tool-calendar-week', '.cal-week'],
+    ['operations/inbox/', 'tool-inbox', '.inbox-list'],
+    ['operations/workflows/', 'tool-workflows', '.supp-rows'],
+    ['operations/search/?q=Avery', 'tool-search', '.search-group'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');

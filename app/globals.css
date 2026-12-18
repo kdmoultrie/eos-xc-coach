@@ -5569,3 +5569,74 @@ small.ahead {
 .ops-main .role-note {
   margin: 0 0 10px;
 }
+
+/* ---------- Shared tools (011-TA15.C) ---------- */
+.ops-main .ops-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.ops-main .ops-tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ops-main .ops-tools a[aria-current='page'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cal-list,
+.cal-week {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.cal-list h4,
+.cal-week h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.cal-week > li {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.cal-week > li[aria-current='date'] {
+  border-color: var(--accent);
+}
+.inbox-list li.unread b {
+  font-weight: 800;
+}
+.inbox-list li:not(.unread) b {
+  font-weight: 500;
+}
+.wf-steps {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding-left: 22px;
+}
+.wf-steps li {
+  display: grid;
+  gap: 2px;
+}
+.wf-steps small {
+  color: var(--muted);
+}
+.wf-steps .wf-intervention small {
+  color: var(--danger);
+}
+.search-group + .search-group {
+  margin-top: 8px;
+}

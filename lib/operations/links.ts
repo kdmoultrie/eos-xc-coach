@@ -9,16 +9,21 @@ export function withReturn(href: string, from: string) {
   return `${path}${sep}from=${encodeURIComponent(from)}${hash ? `#${hash}` : ''}`;
 }
 
+const LABELS: Readonly<Record<string, string>> = {
+  '/operations/': 'Operations Home',
+  '/operations/intelligence/': 'Operational Intelligence',
+  '/operations/actions/': 'Action Center',
+  '/operations/calendar/': 'Operational Calendar',
+  '/operations/inbox/': 'Operational Inbox',
+  '/operations/workflows/': 'Workflow Center',
+  '/operations/search/': 'Search',
+};
+
 /** The safe return target and its label, or null for anything that is not an in-app path. */
 export function returnTarget(from: string | null): { href: string; label: string } | null {
   if (!from || !/^\/(operations|competition)\/[\w\-/]*(\?[\w\-=&%.]*)?$/.test(from) || from.includes('//'))
     return null;
   const path = from.split('?')[0];
-  const label =
-    path === '/operations/'
-      ? 'Operations Home'
-      : path === '/operations/intelligence/'
-        ? 'Operational Intelligence'
-        : 'previous view';
+  const label = LABELS[path] ?? 'previous view';
   return { href: from, label };
 }

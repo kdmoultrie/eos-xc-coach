@@ -97,3 +97,7 @@ Merged to main (fast-forward to 9d5d81e) on 18 Dec 2026 on the founder's instruc
 - Not executed (cannot be in a browser-only build): server-side authorization (TA15-D096), real shared services and audit (D065–D070, D100), reminders and calendar export (D045, D050).
 - Rollback: reset main to 50325d0 (fast-forward merge; tags 011-TA15.A to 011-TA15.D, local only, mark each slice).
 - Open: Operations Settings (TA-001) remains planned; the consolidation package disposition and PE-005 remain the founder's; the 1,380 TA-001–014 decision texts are still missing; a founder acceptance after reviewing the live site is not yet recorded.
+
+### 011-TA15 accepted
+
+Accepted by the founder on 18 Dec 2026 at 17:35 (America/New_York), instruction "ACCEPT THIS RELEASE", for release 011-TA15 as merged at 9d5d81e (record 789c646). Evidence as listed above. The items listed there as not executed and open are unchanged by this acceptance. Local tag `011-TA15-accepted`.

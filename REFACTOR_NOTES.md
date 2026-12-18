@@ -569,3 +569,14 @@ starts without the missing Package 06 register and training content (those works
 - **Tests:** the Operations suite delegates the remaining areas to the assistant after the new checks, so existing "only the head coach" checks still test the same rules.
 - Evidence: gates all pass (unit 246/246); operations acceptance 696/696 (10 delegation checks including the Not delegated state at 390 px with axe and overflow, plus the full sweep); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 50325d0.
+
+## 011-TA15.B — Labels and states (TA15-D012, D018, D020, D106) — review build on branch `011-ta15`
+
+- **Staff Management:** the TA-010 area is labelled "Staff Management" in navigation, page title, Home, Intelligence and Meet Hosting text; its address `/operations/staff/` is unchanged.
+- **One set of states** (`components/operations/states.tsx`): nothing here, not delegated, some items not shown and out of date share one look, and each says why and what to do. The Not delegated screen, the withheld-items notes on Operations Home and Operational Intelligence, and the empty views in the Documents review queue, Communication inbox and Intelligence findings now use it.
+- **Out of date** (`lib/operations/sync.ts`): when another tab or window saves an Operations record, open Operations pages show "This view may be out of date" with Refresh. A tab's own saves, and first-time sample seeding, do not trigger it.
+- **Assistant note:** acting as the assistant in a delegated area shows that head-coach actions appear but cannot be used, so disabled controls are explained.
+- **Return links** (`lib/operations/links.ts`): links from Operations Home priorities and calendar, and "Open in …" from an Intelligence finding, carry the view they came from; the destination shows "Back to Operations Home" or "Back to Operational Intelligence". Only in-app Operations and Competition paths are accepted. Filters now live in the address (Documents review status, requirement and open document; Intelligence classification and finding; Communication inbox view and conversation), so going back, or reloading, restores them.
+- **Build fix:** the return link reads the address inside its own Suspense boundary, so pages without one still prerender.
+- Evidence: gates all pass (unit 249/249); operations acceptance 709/709 (13 new checks, including the back link, out-of-date and empty states at 390 px with axe and overflow, plus the full sweep); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 50325d0.

@@ -1,5 +1,5 @@
 // EEF-011-O.1/O.2/O.4 browser checks: Operations frame, Operations Home (EOS-TA-001), Registration & Compliance
-// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff & Credentials (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Team Communication (EOS-TA-012), Operational Intelligence (EOS-TA-014), Equipment & Inventory (EOS-TA-005) and Travel & Team
+// (EOS-TA-002), Physicals & Clearance (EOS-TA-003) with the Live Practice participation review, Team Finance (EOS-TA-004), Staff Management (EOS-TA-010), Facilities & Scheduling (EOS-TA-011), Meet Operations (EOS-TA-007), Meet Hosting (EOS-TA-008), Volunteers & Family Support (EOS-TA-009), Documents & Agreements (EOS-TA-013), Team Communication (EOS-TA-012), Operational Intelligence (EOS-TA-014), Equipment & Inventory (EOS-TA-005) and Travel & Team
 // Logistics (EOS-TA-006). Fictional records only.
 // Usage: node operations-acceptance.cjs <baseUrl> [reportFile] [shotsDir]
 const { chromium } = require('playwright-core');
@@ -296,7 +296,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     'Registration & Compliance',
     'Physicals & Clearance',
     'Documents & Agreements',
-    'Staff & Credentials',
+    'Staff Management',
     'Facilities & Scheduling',
     'Travel & Logistics',
     'Meet Hosting',
@@ -316,6 +316,128 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   );
   await actAs('Head Coach');
   await settle();
+
+  // ---------- Labels and states (TA-015 D012, D018, D020, D106) ----------
+  t = await page.locator('.ops-nav').innerText();
+  check(
+    'LS1',
+    'Navigation uses “Staff Management”',
+    /Staff Management/.test(t) && !/Staff & Credentials/.test(t),
+  );
+  await page.locator('.ops-nav a', { hasText: 'Staff Management' }).click();
+  await page.waitForURL(/operations\/staff\//);
+  await page.waitForTimeout(600);
+  check(
+    'LS2',
+    'Staff Management keeps its address',
+    /Staff Management/.test(await main()) && /\/operations\/staff\/$/.test(page.url()),
+  );
+  await go('operations/');
+  const firstPriority = page.locator('.ops-board li a, .priority-row a').first();
+  await firstPriority.click();
+  await page.waitForTimeout(800);
+  check(
+    'LS3',
+    'A priority opened from Operations Home offers the way back',
+    /from=%2Foperations%2F/.test(page.url()) &&
+      (await page.locator('.back-link', { hasText: 'Back to Operations Home' }).count()) === 1,
+  );
+  await page.locator('.back-link').click();
+  await page.waitForURL(/\/operations\/$/);
+  check('LS4', 'Back returns to Operations Home', /\/operations\/$/.test(page.url()));
+  await go('operations/intelligence/?tab=findings');
+  await field('Classification').selectOption({ label: 'Time-sensitive' });
+  await settle();
+  await page.locator('.doc-queue button').nth(1).click();
+  await settle();
+  const pickedFinding = await page.locator('.ops-main .panel h2, .ops-main .panel h3').nth(1).innerText();
+  await page.locator('.ops-main a.button-link', { hasText: /^Open in / }).click();
+  await page.waitForTimeout(900);
+  check(
+    'LS5',
+    'Opening a finding’s source offers Back to Operational Intelligence',
+    (await page.locator('.back-link', { hasText: 'Back to Operational Intelligence' }).count()) === 1,
+  );
+  await page.locator('.back-link').click();
+  await page.waitForURL(/operations\/intelligence\//);
+  await page.waitForTimeout(800);
+  check(
+    'LS6',
+    'Back restores the filtered view and the chosen finding',
+    (await field('Classification').inputValue()) === 'timeSensitive' &&
+      /class=timeSensitive/.test(page.url()) &&
+      /finding=/.test(page.url()) &&
+      (await page.locator('.ops-main .panel h2, .ops-main .panel h3').nth(1).innerText()) === pickedFinding,
+  );
+  await go('operations/documents/?tab=review');
+  await field('Status').selectOption({ label: 'Expired' });
+  await settle();
+  check(
+    'LS7',
+    'Filters live in the address; an empty view says why and what to do',
+    /status=expired/.test(page.url()) &&
+      (await page.locator('.state-empty', { hasText: 'No documents in this view' }).count()) === 1,
+  );
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  check('LS8', 'The filter survives a reload', (await field('Status').inputValue()) === 'expired');
+  const other = await ctx.newPage();
+  await other.goto(`${base}operations/intelligence/?tab=findings`, { waitUntil: 'networkidle' });
+  await other.waitForTimeout(800);
+  await other.getByRole('button', { name: 'Acknowledge' }).click();
+  await other.waitForTimeout(600);
+  await page.waitForTimeout(400);
+  check(
+    'LS9',
+    'A change in another tab marks this view out of date',
+    (await page.locator('.state-stale', { hasText: 'changed in another tab or window' }).count()) === 1,
+  );
+  await other.close();
+  await page.locator('.state-stale').getByRole('button', { name: 'Refresh' }).click();
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(700);
+  check('LS10', 'Refresh clears the notice', (await page.locator('.state-stale').count()) === 0);
+  await go('operations/documents/?tab=review&status=expired&from=%2Foperations%2F');
+  const other2 = await ctx.newPage();
+  await other2.goto(`${base}operations/intelligence/?tab=findings`, { waitUntil: 'networkidle' });
+  await other2.waitForTimeout(700);
+  await other2.getByRole('button', { name: 'Acknowledge' }).click();
+  await other2.waitForTimeout(500);
+  await other2.close();
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForTimeout(400);
+  await page.addScriptTag({ content: axeSrc });
+  const lsAxe = await page.evaluate(async () =>
+    (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map(
+      (x) => `${x.id}×${x.nodes.length}`,
+    ),
+  );
+  const lsOv = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  const lsShown = await page.locator('.back-link, .state-stale, .state-empty').count();
+  check(
+    'LS10b',
+    'Back link, out-of-date and empty states at 390 px: WCAG AA, no sideways scroll',
+    lsAxe.length === 0 && lsOv <= 0 && lsShown === 3,
+    `${lsAxe.join(', ')} ov=${lsOv} shown=${lsShown}`,
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await go('operations/finance/?from=https%3A%2F%2Fexample.com%2F');
+  check(
+    'LS11',
+    'A return route to another site is ignored',
+    (await page.locator('.back-link').count()) === 0,
+  );
+  await actAs('Assistant Coach');
+  await settle();
+  check(
+    'LS12',
+    'Acting as the assistant explains why head-coach actions cannot be used',
+    /actions reserved for the head coach are shown but cannot be used/.test(await main()),
+  );
+  await actAs('Head Coach');
+  await go('operations/');
   await page.locator('.ops-nav a', { hasText: 'Equipment & Inventory' }).click();
   await page.waitForURL(/operations\/equipment/);
   await page.waitForTimeout(700);
@@ -1159,7 +1281,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       /Team Finance/.test(await page.locator('.supp-rows').first().innerText()),
   );
 
-  // ---------- Staff & Credentials (TA-010) ----------
+  // ---------- Staff Management (TA-010) ----------
   await go('operations/staff/');
   t = await main();
   check(

@@ -15,6 +15,7 @@ import { sampleCommunications, type CommunicationBook } from './communications';
 import { sampleIntel, type IntelBook } from './opsintel';
 import { sampleEquipment } from './seed';
 import type { Trip } from './travel';
+import { announceChange } from './sync';
 
 export interface OperationsRepository {
   equipment(): Promise<EquipmentBook>;
@@ -184,24 +185,28 @@ export class BrowserOperationsRepository implements OperationsRepository {
       EquipmentBook | undefined;
     if (b) return b;
     const s = sampleEquipment();
-    await this.saveEquipment(s);
+    await this.putRaw(s);
     return s;
   }
   async saveEquipment(b: EquipmentBook) {
-    const db = await this.conn();
-    await done(db.transaction('books', 'readwrite').objectStore('books').put(b));
+    await this.putRaw(b);
+    announceChange('equipment');
   }
   private async book<T extends { id: string }>(id: string, seed: () => T): Promise<T> {
     const db = await this.conn();
     const b = (await done(db.transaction('books').objectStore('books').get(id))) as T | undefined;
     if (b) return b;
     const s = seed();
-    await this.putBook(s);
+    await this.putRaw(s);
     return s;
   }
-  private async putBook(b: { id: string }) {
+  private async putRaw(b: { id: string }) {
     const db = await this.conn();
     await done(db.transaction('books', 'readwrite').objectStore('books').put(b));
+  }
+  private async putBook(b: { id: string }) {
+    await this.putRaw(b);
+    announceChange(b.id);
   }
   registration() {
     return this.book<RegistrationBook>('registration', () => sampleRegistration(roster.list()));
@@ -274,12 +279,12 @@ export class BrowserOperationsRepository implements OperationsRepository {
     const h = (await done(db.transaction('books').objectStore('books').get('home'))) as HomeBook | undefined;
     if (h) return h;
     const s = sampleHome();
-    await this.saveHome(s);
+    await this.putRaw(s);
     return s;
   }
   async saveHome(h: HomeBook) {
-    const db = await this.conn();
-    await done(db.transaction('books', 'readwrite').objectStore('books').put(h));
+    await this.putRaw(h);
+    announceChange('home');
   }
   async trips() {
     const db = await this.conn();
@@ -294,6 +299,7 @@ export class BrowserOperationsRepository implements OperationsRepository {
   async saveTrip(t: Trip) {
     const db = await this.conn();
     await done(db.transaction('trips', 'readwrite').objectStore('trips').put(t));
+    announceChange('trips');
   }
   /** Removes every operations record on this device (review only). */
   async clear() {

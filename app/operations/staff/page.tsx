@@ -5,7 +5,7 @@ import { PageIntro } from '../../../components/shell';
 export default function Page() {
   return (
     <>
-      <PageIntro title="Staff & Credentials" />
+      <PageIntro title="Staff Management" />
       <Suspense fallback={<p>Loading operations records…</p>}>
         <StaffCredentials />
       </Suspense>

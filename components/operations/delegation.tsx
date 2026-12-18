@@ -4,13 +4,12 @@
 // moving to another page. Areas not assigned to an assistant show a "Not delegated" state, not inert data.
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Lock } from 'lucide-react';
 import { allowed, delegatedAreas, type Delegation } from '../../lib/operations/delegation';
 import { AREA_LABEL, normalizeHome, type Area } from '../../lib/operations/home';
 import { BrowserOperationsRepository } from '../../lib/operations/repository';
 import { SAMPLE_COACHES } from '../../lib/planning/seed';
 import { ActingAs } from '../competition/shared';
-import { Panel } from '../design';
+import { StateNote } from './states';
 
 const KEY = 'eos-ops-actor';
 const ACTOR_EVENT = 'eos-ops-actor';
@@ -78,22 +77,26 @@ export function DelegationGate({ area, children }: { area: Area | null; children
   const name = SAMPLE_COACHES.find((c) => c.id === actorId)?.name ?? actorId;
   return (
     <div className="comp-page ops">
-      <Panel title="Not delegated" icon={<Lock size={18} />} detail={AREA_LABEL[area]}>
+      <StateNote
+        kind="denied"
+        action={
+          <>
+            <ActingAs actorId={actorId} onChange={setOpsActor} />
+            <Link className="secondary button-link" href="/operations/">
+              Go to Operations Home
+            </Link>
+          </>
+        }
+      >
         <p>
           {AREA_LABEL[area]} has not been assigned to {name}. An assistant coach works in an Operations area
           only when the head coach assigns it on Operations Home.
         </p>
-        <div className="exception-entry">
-          <ActingAs actorId={actorId} onChange={setOpsActor} />
-          <Link className="secondary button-link" href="/operations/">
-            Go to Operations Home
-          </Link>
-        </div>
         <small className="panel-detail">
           Standard coaching (practice, athletes, lineups) is unaffected. In this review build the limit is
           applied by the app; server-side authorization comes with a production release.
         </small>
-      </Panel>
+      </StateNote>
     </div>
   );
 }

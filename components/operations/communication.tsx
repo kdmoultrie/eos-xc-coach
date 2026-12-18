@@ -75,6 +75,7 @@ import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { OperationsLayout } from './shared';
 import { useOpsActor } from './delegation';
+import { StateNote, useParam } from './states';
 
 type Tab =
   'command' | 'inbox' | 'audiences' | 'compose' | 'calendar' | 'delivery' | 'campaigns' | 'safety' | 'access';
@@ -253,12 +254,13 @@ function Command({ book, go }: { book: CommunicationBook; go: (t: Tab) => void }
 }
 
 function InboxTab({ book, act, role, actorId, stamp }: P) {
-  const [view, setView] = useState<'all' | 'needs' | 'mine'>('all');
+  const [viewRaw, setView] = useParam('view', 'all');
+  const view = viewRaw as 'all' | 'needs' | 'mine';
   const mine = book.conversations.filter((c) => actorId in c.members);
   const list = mine.filter((c) =>
     view === 'needs' ? c.state === 'needsResponse' : view === 'mine' ? c.assigned === actorId : true,
   );
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useParam('conv', '');
   const cur = list.find((c) => c.id === sel) ?? list[0] ?? null;
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
@@ -460,7 +462,9 @@ function InboxTab({ book, act, role, actorId, stamp }: P) {
         </Panel>
       ) : (
         <Panel title="Conversation">
-          <p className="ops-context">No conversations in this view.</p>
+          <StateNote kind="empty" title="No conversations in this view">
+            Show all conversations, or start one from this page.
+          </StateNote>
         </Panel>
       )}
     </div>

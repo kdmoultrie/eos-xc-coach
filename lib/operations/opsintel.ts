@@ -445,7 +445,7 @@ export function meetDependencies(
       id: 'staff',
       label: 'Qualified staff coverage',
       type: 'personnel',
-      authority: 'Staff & Credentials (TA-010)',
+      authority: 'Staff Management (TA-010)',
       status: cred && !cred.planned ? statusOf(cred.verified, cred.applicable) : 'unknown',
       evidence:
         cred && !cred.planned
@@ -684,8 +684,7 @@ const ACTION: Readonly<Record<Area, string>> = {
     'Work the review queue in Documents & Agreements; prepare a reminder for outstanding submissions.',
   communication:
     'Review the message with its approving authority; revalidate audience and source before dispatch.',
-  staff:
-    'Request current credential evidence in Staff & Credentials; confirm coverage for affected sessions.',
+  staff: 'Request current credential evidence in Staff Management; confirm coverage for affected sessions.',
   volunteers: 'Review requests and open slots in Volunteers & Family Support.',
   facilities: 'Confirm the reservation or an alternative with the facility authority.',
   hosting: 'Review the hosting workstream with the event authority.',

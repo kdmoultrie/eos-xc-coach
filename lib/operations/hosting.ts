@@ -315,7 +315,7 @@ export function hostDims(e: HostedEvent): HostDim[] {
       label: 'Event staff',
       verified: null,
       applicable: null,
-      note: 'Uses Staff & Credentials (TA-010)',
+      note: 'Uses Staff Management (TA-010)',
     },
     {
       id: 'volunteers',

@@ -105,6 +105,7 @@ import { ActingAs } from '../competition/shared';
 import { Panel } from '../design';
 import { OperationsLayout } from './shared';
 import { useOpsActor } from './delegation';
+import { StateNote, useParam } from './states';
 
 type Tab =
   | 'command'
@@ -721,8 +722,11 @@ function Requirements({ book, act, role, stamp }: P) {
 }
 
 function Review({ book, act, role, stamp }: P) {
-  const [filter, setFilter] = useState<'open' | 'all' | InstState>('open');
-  const [req, setReq] = useState('all');
+  // Filters and the open document live in the address so a return link restores them (TA15-D018).
+  const [filterRaw, setFilterRaw] = useParam('status', 'open');
+  const filter = filterRaw as 'open' | 'all' | InstState;
+  const setFilter = (v: string) => setFilterRaw(v);
+  const [req, setReq] = useParam('req', 'all');
   const rows = book.instances.filter((i) => {
     const r = book.requirements.find((x) => x.id === i.requirementId);
     if (!r || r.state !== 'published') return false;
@@ -734,7 +738,7 @@ function Review({ book, act, role, stamp }: P) {
         ? !['accepted', 'requested'].includes(s)
         : s === filter;
   });
-  const [sel, setSel] = useState<string | null>(null);
+  const [sel, setSel] = useParam('doc', '');
   const cur = book.instances.find((i) => i.id === sel) ?? rows[0] ?? null;
   return (
     <div className="comp-grid wide-left">
@@ -787,7 +791,11 @@ function Review({ book, act, role, stamp }: P) {
             );
           })}
         </ul>
-        {!rows.length && <p className="ops-context">Nothing in this view.</p>}
+        {!rows.length && (
+          <StateNote kind="empty" title="No documents in this view">
+            Change the status or requirement filter to see other documents.
+          </StateNote>
+        )}
       </Panel>
       {cur ? (
         <InstanceDetail key={cur.id} i={cur} book={book} act={act} role={role} stamp={stamp} />

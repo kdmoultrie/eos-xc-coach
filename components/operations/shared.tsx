@@ -3,17 +3,25 @@
 // at the top on phones (the global mobile bar stays, per the founder's 16 Dec decision).
 // 011-TA15.A: areas not delegated to the acting assistant coach show "Not delegated" and are not links;
 // opening one directly shows the Not delegated state instead of the page (TA15-D092, D020).
-import type { ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { ALL_AREAS, OPERATIONS_GROUPS } from '../../lib/operations/areas';
 import { NAV_AREA, allowed } from '../../lib/operations/delegation';
+import { returnTarget } from '../../lib/operations/links';
+import { onExternalChange } from '../../lib/operations/sync';
+import { SAMPLE_COACHES } from '../../lib/planning/seed';
 import { DelegationGate, useDelegation } from './delegation';
+import { StateNote } from './states';
 
 export function OperationsLayout({ current, children }: { current: string; children: ReactNode }) {
   const router = useRouter();
-  const { delegation } = useDelegation();
+  const { actorId, delegation } = useDelegation();
   const open = (id: string) => delegation === null || allowed(delegation, NAV_AREA[id]);
+  const assistant = SAMPLE_COACHES.find((c) => c.id === actorId)?.role !== 'head';
+  const [stale, setStale] = useState(false);
+  useEffect(() => onExternalChange(() => setStale(true)), []);
   return (
     <div className="ops-layout">
       <nav className="ops-nav" aria-label="Operations areas">
@@ -68,10 +76,40 @@ export function OperationsLayout({ current, children }: { current: string; child
         </select>
       </label>
       <div className="ops-main">
+        <Suspense fallback={null}>
+          <BackLink />
+        </Suspense>
+        {stale && (
+          <StateNote
+            kind="stale"
+            action={
+              <button type="button" className="secondary" onClick={() => window.location.reload()}>
+                Refresh
+              </button>
+            }
+          >
+            Operations records were changed in another tab or window. Refresh to see the current records.
+          </StateNote>
+        )}
+        {assistant && open(current) && (
+          <p className="ops-context role-note">
+            Acting as an assistant coach: actions reserved for the head coach are shown but cannot be used.
+          </p>
+        )}
         <DelegationGate area={NAV_AREA[current] ?? null}>{children}</DelegationGate>
       </div>
     </div>
   );
+}
+
+/** "Back to …" when the page was opened from a link that carried its return route (TA15-D018). */
+function BackLink() {
+  const back = returnTarget(useSearchParams().get('from'));
+  return back ? (
+    <Link className="back-link" href={back.href}>
+      <ArrowLeft size={16} aria-hidden="true" /> Back to {back.label}
+    </Link>
+  ) : null;
 }
 
 export const ops = (n: number) => (n === 1 ? '' : 's');

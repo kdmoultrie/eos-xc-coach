@@ -75,6 +75,8 @@ import { Panel } from '../design';
 import { STORE_BLOCKED, usePlanningStore } from '../planning/records';
 import { OperationsLayout } from './shared';
 import { useOpsActor } from './delegation';
+import { StateNote, useParam } from './states';
+import { withReturn } from '../../lib/operations/links';
 import {
   DEP_AREA,
   DIM_AREA,
@@ -265,7 +267,7 @@ export function OperationalIntelligence() {
         {msg && <p className={`builder-message ${msg.tone}`}>{msg.text}</p>}
         {tab === 'command' && <Command {...p} go={go} />}
         {tab === 'readiness' && <Readiness x={input} deleg={deleg} />}
-        {tab === 'findings' && <Findings {...p} initial={params.get('finding')} />}
+        {tab === 'findings' && <Findings {...p} />}
         {tab === 'dependencies' && <Dependencies {...p} />}
         {tab === 'decisions' && <Decisions {...p} />}
         {tab === 'forecasting' && <Forecasting {...p} />}
@@ -401,12 +403,14 @@ function Readiness({ x, deleg }: { x: IntelInput; deleg: Delegation }) {
   );
 }
 
-function Findings({ x, deleg, book, act, role, stamp, initial }: P & { initial: string | null }) {
+function Findings({ x, deleg, book, act, role, stamp }: P) {
+  const here = useSearchParams();
   const fsc = scoped(deleg, findings(x), (f) => f.area);
   const fs = fsc.shown;
-  const [cls, setCls] = useState<Classification | 'all'>('all');
+  const [clsRaw, setCls] = useParam('class', 'all');
+  const cls = clsRaw as Classification | 'all';
   const list = cls === 'all' ? fs : fs.filter((f) => f.classification === cls);
-  const [sel, setSel] = useState<string | null>(initial);
+  const [sel, setSel] = useParam('finding', '');
   const cur = fs.find((f) => f.id === sel) ?? list[0] ?? null;
   const [risk, setRisk] = useState({
     title: '',
@@ -485,7 +489,10 @@ function Findings({ x, deleg, book, act, role, stamp, initial }: P & { initial: 
               </div>
             </dl>
             <div className="exception-entry">
-              <Link className="secondary button-link" href={cur.href}>
+              <Link
+                className="secondary button-link"
+                href={withReturn(cur.href, `/operations/intelligence/?${here.toString()}`)}
+              >
                 Open in {cur.source}
               </Link>
               <button
@@ -509,7 +516,9 @@ function Findings({ x, deleg, book, act, role, stamp, initial }: P & { initial: 
           </Panel>
         ) : (
           <Panel title="Finding">
-            <p className="ops-context">No findings in this view.</p>
+            <StateNote kind="empty" title="No findings in this view">
+              Choose another classification, or nothing currently needs attention in your areas.
+            </StateNote>
           </Panel>
         )}
       </div>
@@ -1309,8 +1318,8 @@ function Access() {
 /** Restricted-state note (TA15-D020): what is withheld is counted, never shown. */
 function ScopeNote({ n }: { n: number }) {
   return n > 0 ? (
-    <p className="ops-context scope-note" role="status">
+    <StateNote kind="restricted">
       {n} item{n === 1 ? '' : 's'} from areas not delegated to you {n === 1 ? 'is' : 'are'} not shown.
-    </p>
+    </StateNote>
   ) : null;
 }

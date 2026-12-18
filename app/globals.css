@@ -5227,7 +5227,7 @@ small.ahead {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Staff & Credentials (011-TA.1) ---------- */
+/* ---------- Staff Management (011-TA.1; renamed in 011-TA15.B) ---------- */
 .group-picks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5504,4 +5504,68 @@ small.ahead {
   padding: 8px 12px;
   border: 1px dashed var(--line);
   border-radius: var(--radius-sm);
+}
+
+/* ---------- Labels and states (011-TA15.B) ---------- */
+.state-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.state-note > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.state-note b {
+  display: block;
+  margin-bottom: 2px;
+}
+.state-note .state-body p {
+  margin: 0 0 6px;
+}
+.state-note .state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+.state-empty {
+  border-left-color: var(--line);
+}
+.state-denied {
+  border-left-color: var(--accent);
+}
+.state-restricted {
+  border-left-color: var(--muted);
+  border-style: dashed;
+  border-left-style: solid;
+}
+.state-stale {
+  border-left-color: var(--warning);
+  background: var(--surface-2);
+}
+.ops-main .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ops-main .back-link:hover {
+  text-decoration: underline;
+}
+.ops-main .role-note {
+  margin: 0 0 10px;
 }

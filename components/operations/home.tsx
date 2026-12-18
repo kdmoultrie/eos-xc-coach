@@ -52,6 +52,8 @@ import { Panel } from '../design';
 import { STORE_BLOCKED, usePlanningStore } from '../planning/records';
 import { OperationsLayout } from './shared';
 import { notifyDelegationChanged, useOpsActor } from './delegation';
+import { StateNote } from './states';
+import { withReturn } from '../../lib/operations/links';
 import { DIM_AREA, areaOfHref, delegatedAreas, scoped } from '../../lib/operations/delegation';
 
 const coach = (id: string) => SAMPLE_COACHES.find((c) => c.id === id)?.name ?? id;
@@ -208,10 +210,10 @@ export function OperationsHome() {
         </div>
         {msg && <p className={`builder-message ${msg.tone}`}>{msg.text}</p>}
         {withheld > 0 && (
-          <p className="ops-context scope-note" role="status">
+          <StateNote kind="restricted">
             Showing the areas assigned to {actor.name}. {withheld} measures and priorities from areas not
             delegated to you are not shown.
-          </p>
+          </StateNote>
         )}
 
         <div className="comp-grid wide-left">
@@ -356,7 +358,7 @@ export function OperationsHome() {
               <li key={p.id} className={`level-${p.level}`}>
                 <div>
                   <span className="class-chip">{LEVEL_LABEL[p.level]}</span>
-                  <Link href={p.href}>{p.title}</Link>
+                  <Link href={withReturn(p.href, '/operations/')}>{p.title}</Link>
                   <small>
                     {p.detail} · Owner: {coach(p.owner)} · {AREA_LABEL[p.area]}
                   </small>
@@ -389,7 +391,7 @@ export function OperationsHome() {
                 {cal.map((c, k) => (
                   <li key={k}>
                     <b>{longDate(c.date)}</b>
-                    <Link href={c.href}>{c.text}</Link>
+                    <Link href={withReturn(c.href, '/operations/')}>{c.text}</Link>
                   </li>
                 ))}
               </ol>

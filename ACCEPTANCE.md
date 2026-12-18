@@ -86,3 +86,14 @@ Merged to main (fast-forward to 977f595) on 17 Dec 2026 on the founder's instruc
 - Evidence at merge (011-TA.8, identical tree): gates pass; unit 241/241; Operations 686/686 (full sweep at 390/1440, light/dark); Competition 96/96; Live Competition 57/57; Live Practice 67/67; 007R 59/59; Intelligence 43/43; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
 - Rollback: reset main to 994d49a (the merge was a fast-forward; tags 011-TA.1 to 011-TA.8 mark each slice).
 - Open: Operations Settings (TA-001) is the only planned Operations area; the 011-TA.7 spacing follow-up was re-verified by gates and functional checks, not the visual sweep; a separate founder acceptance after reviewing the live site is not yet recorded.
+
+## Release 011-TA15 — TA-015 alignment (slices A to D), merged
+
+Merged to main (fast-forward to 9d5d81e) on 18 Dec 2026 on the founder's instruction "MERGE", after review of the `011-ta15` branch reports. The alignment plan was approved on 17 Dec 2026 with three rulings: plan before building; limit the Assistant Coach to assigned Operations areas (TA15-D092); follow the TA-015 mobile Operations tabs (TA15-D015), replacing the earlier area-menu ruling.
+
+- Slices: 011-TA15.A delegation and role scope; 011-TA15.B labels and states ("Staff Management", shared empty, not delegated, not shown and out-of-date states, return links with filters in the address); 011-TA15.C shared tools (Action Center, Operational Calendar, Operational Inbox, Workflow Center, search); 011-TA15.D mobile Operations tabs and a shared team and season context.
+- Terms: fictional, browser-only records; delegation is enforced by the app, not a server.
+- Evidence at merge (011-TA15.D, identical tree): gates pass; unit 258/258; Operations 772/772 (full sweep at 390/1440, light/dark); Competition 96/96; Live Competition 57/57; Live Practice 67/67; 007R 59/59; Intelligence 43/43; Workout 35/35; Practice & Week 66/66; Season 50/50; Calendar 42/42; Programming 50/50.
+- Not executed (cannot be in a browser-only build): server-side authorization (TA15-D096), real shared services and audit (D065–D070, D100), reminders and calendar export (D045, D050).
+- Rollback: reset main to 50325d0 (fast-forward merge; tags 011-TA15.A to 011-TA15.D, local only, mark each slice).
+- Open: Operations Settings (TA-001) remains planned; the consolidation package disposition and PE-005 remain the founder's; the 1,380 TA-001–014 decision texts are still missing; a founder acceptance after reviewing the live site is not yet recorded.

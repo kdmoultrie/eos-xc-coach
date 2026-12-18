@@ -593,3 +593,12 @@ starts without the missing Package 06 register and training content (those works
 - **Delegation:** every tool shows only the acting coach's delegated areas with a withheld count; assigning, cancelling, rollover and step changes are the head coach's.
 - Evidence: gates all pass (unit 258/258); operations acceptance 755/755 (22 tool checks plus the full sweep, now including six tool screens at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
 - Rollback: not merged; `main` stays at 50325d0.
+
+## 011-TA15.D — Mobile Operations tabs and shared context (TA15-D011, D015, D021–D024) — review build on branch `011-ta15`
+
+- **Tabs:** at 900 px and below, Operations shows five tabs at the top of its content: Home, Teams, Calendar (Operational Calendar), Tasks (Action Center) and More. They replace the Operations area menu, per the founder's 17 Dec 2026 ruling; the app's global bar stays (D011). On desktop the tabs are hidden and the grouped area menu and tools bar remain; on phones the tools bar is hidden because the tabs and More cover it.
+- **More** (`/operations/more/`): every shared tool and every Operations area, with the same Not delegated and Planned states as the desktop menu.
+- **Teams** (`/operations/teams/`): an explicit team (All teams, Girls XC, Boys XC, with athlete and group counts) and season (2027, current; no earlier seasons exist in this build, and an archived season would open read-only). The choice is shared across Operations (`components/operations/context.tsx`), kept on this device, and shown on every Operations page as a chip linking back to Teams. Operations Home and Operational Intelligence now follow it instead of keeping their own selection; it changes no record.
+- **Tests:** the phone menu check (M) now checks the tabs and More; the Not delegated phone check counts areas marked in More; the 44 px sweep includes the tabs; Teams and More join the sweep. IN5 resets the team context afterwards, since it is now shared.
+- Evidence: gates all pass (unit 258/258); operations acceptance 772/772 (9 tab and context checks plus the full sweep, now including Teams and More at 390/1440 light/dark); regression Competition 96/96, Live Competition 57/57, Live Practice 67/67, 007R 59/59, intelligence 43/43, Workout 35/35, Practice & Week 66/66, Season 50/50, Calendar 42/42, Programming 50/50.
+- Rollback: not merged; `main` stays at 50325d0.

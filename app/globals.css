@@ -4779,9 +4779,6 @@ small.ahead {
 .ops-nav .ops-planned {
   color: var(--muted);
 }
-.ops-menu {
-  display: none;
-}
 .ops-main {
   min-width: 0;
 }
@@ -4937,12 +4934,6 @@ small.ahead {
   }
   .ops-nav {
     display: none;
-  }
-  .ops-menu {
-    display: grid;
-  }
-  .ops-menu select {
-    min-height: 44px;
   }
   .ops-areas {
     grid-template-columns: minmax(0, 1fr);
@@ -5639,4 +5630,106 @@ small.ahead {
 }
 .search-group + .search-group {
   margin-top: 8px;
+}
+
+/* ---------- Mobile Operations tabs (011-TA15.D) ---------- */
+.ops-tabs {
+  display: none;
+}
+.ops-main .ops-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0 0 8px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.team-cards,
+.more-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.team-cards {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.team-cards button {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  width: 100%;
+  min-height: 120px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.team-cards button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.team-cards small {
+  color: var(--muted);
+}
+.more-list a,
+.more-list .more-off {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.more-list .more-off {
+  justify-content: space-between;
+  color: var(--muted);
+  font-weight: 500;
+}
+@media (max-width: 900px) {
+  .ops-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0 0 8px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .ops-tabs a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 52px;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ops-tabs a[aria-current='page'] {
+    background: var(--accent-soft);
+    color: var(--ink);
+  }
+  .ops-main .ops-tools {
+    display: none;
+  }
 }

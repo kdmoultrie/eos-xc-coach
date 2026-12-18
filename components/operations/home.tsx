@@ -55,6 +55,7 @@ import { notifyDelegationChanged, useOpsActor } from './delegation';
 import { StateNote } from './states';
 import { withReturn } from '../../lib/operations/links';
 import { DIM_AREA, areaOfHref, delegatedAreas, scoped } from '../../lib/operations/delegation';
+import { useOpsTeam } from './context';
 
 const coach = (id: string) => SAMPLE_COACHES.find((c) => c.id === id)?.name ?? id;
 
@@ -76,7 +77,7 @@ export function OperationsHome() {
   const [communications, setCommunications] = useState<CommunicationBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
-  const [team, setTeam] = useState<TeamContext>('all');
+  const [team, setTeam] = useOpsTeam();
   const [actorId, setActorId] = useOpsActor();
   const [filter, setFilter] = useState<Level | 'all'>('all');
   const [briefKind, setBriefKind] = useState<'daily' | 'weekly'>('daily');

@@ -87,6 +87,7 @@ import {
   scoped,
   type Delegation,
 } from '../../lib/operations/delegation';
+import { useOpsTeam } from './context';
 
 type Tab =
   | 'command'
@@ -158,7 +159,7 @@ export function OperationalIntelligence() {
   const [book, setBook] = useState<IntelBook | null>(null);
   const [season, setSeason] = useState<SeasonPlan | null | undefined>(undefined);
   const [lineups, setLineups] = useState<LineupState[]>([]);
-  const [team, setTeam] = useState<TeamContext>('all');
+  const [team, setTeam] = useOpsTeam();
   const [actorId, setActorId] = useOpsActor();
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const actor = SAMPLE_COACHES.find((c) => c.id === actorId)!;

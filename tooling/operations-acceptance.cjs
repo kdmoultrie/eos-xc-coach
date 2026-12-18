@@ -253,12 +253,14 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
   const dgOv = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
-  const dgMenu = await page.locator('.ops-menu option', { hasText: '(not delegated)' }).count();
+  const dgTabs = await page.locator('.ops-tabs a').count();
+  await go('operations/more/');
+  const dgMenu = await page.locator('.more-off', { hasText: 'Not delegated' }).count();
   check(
     'DG3b',
-    'Not delegated state at 390 px: WCAG AA, no sideways scroll, menu marks areas not delegated',
-    dgAxe.length === 0 && dgOv <= 0 && dgMenu === 10,
-    `${dgAxe.join(', ')} ov=${dgOv} menu=${dgMenu}`,
+    'Not delegated state at 390 px: WCAG AA, no sideways scroll; More marks areas not delegated',
+    dgAxe.length === 0 && dgOv <= 0 && dgTabs === 5 && dgMenu === 10,
+    `${dgAxe.join(', ')} ov=${dgOv} tabs=${dgTabs} more=${dgMenu}`,
   );
   await page.setViewportSize({ width: 1440, height: 1000 });
   await go('competition/meet-operations/');
@@ -2839,6 +2841,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     'Readiness follows the team context',
     /Boys/.test(await page.locator('.ops-main .panel').first().innerText()),
   );
+  await field('Team context').selectOption('all');
+  await settle();
   await go('operations/intelligence/?tab=findings');
   await field('Risk title').fill('Charter bus breakdown reported');
   await btn('Record risk').click();
@@ -3169,6 +3173,89 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     /No results/.test(await main()) && /never searched/.test(await main()),
   );
 
+  // ---------- Mobile Operations tabs and shared context (TA-015 D015, D021–D024) ----------
+  await go('operations/');
+  check(
+    'TB1',
+    'On desktop the tabs are hidden and the area menu and tools bar show',
+    !(await page.locator('.ops-tabs').isVisible()) &&
+      (await page.locator('.ops-nav').isVisible()) &&
+      (await page.locator('.ops-tools').isVisible()),
+  );
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.waitForTimeout(400);
+  const tab = (n) => page.locator('.ops-tabs a', { hasText: n });
+  check(
+    'TB2',
+    'At 390 px: Home, Teams, Calendar, Tasks and More; Home is current',
+    (await page.locator('.ops-tabs a').allInnerTexts()).map((x) => x.trim()).join('|') ===
+      'Home|Teams|Calendar|Tasks|More' &&
+      (await tab('Home').getAttribute('aria-current')) === 'page' &&
+      (await page.locator('.mobile-bottom').isVisible()),
+  );
+  await tab('Tasks').click();
+  await page.waitForURL(/operations\/actions\//);
+  await page.waitForTimeout(700);
+  check('TB3', 'Tasks opens the Action Center', (await tab('Tasks').getAttribute('aria-current')) === 'page');
+  await tab('Calendar').click();
+  await page.waitForURL(/operations\/calendar\//);
+  await page.waitForTimeout(700);
+  check(
+    'TB4',
+    'Calendar opens the Operational Calendar',
+    (await tab('Calendar').getAttribute('aria-current')) === 'page',
+  );
+  await tab('Teams').click();
+  await page.waitForURL(/operations\/teams\//);
+  await page.waitForTimeout(700);
+  await page.locator('.team-cards button', { hasText: 'Girls XC' }).click();
+  await page.waitForTimeout(300);
+  check(
+    'TB5',
+    'Teams sets an explicit team and season context, shown on the page',
+    (await page.locator('.team-cards button[aria-pressed="true"]').innerText()).includes('Girls XC') &&
+      /Girls XC · 2027 season/.test(await page.locator('.ops-context-chip').innerText()),
+  );
+  await tab('Home').click();
+  await page.waitForURL(/\/operations\/$/);
+  await page.waitForTimeout(700);
+  check(
+    'TB6',
+    'The context carries to Operations Home and stays visible',
+    /Girls XC · 2027 season/.test(await page.locator('.ops-context-chip').innerText()) &&
+      (await page
+        .locator('.ops-main label.field', { has: page.locator('span', { hasText: /^Team$/ }) })
+        .locator('select')
+        .inputValue()) === 'girls',
+  );
+  await go('operations/intelligence/?tab=readiness');
+  check(
+    'TB7',
+    'Operational Intelligence follows the same context',
+    (await field('Team context').inputValue()) === 'girls',
+  );
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(700);
+  check(
+    'TB8',
+    'The context survives a reload',
+    /Girls XC/.test(await page.locator('.ops-context-chip').innerText()),
+  );
+  await tab('More').click();
+  await page.waitForURL(/operations\/more\//);
+  await page.waitForTimeout(700);
+  check(
+    'TB9',
+    'More lists every area and shared tool, with planned areas marked',
+    (await page.locator('.more-list a', { hasText: 'Workflow Center' }).count()) === 1 &&
+      (await page.locator('.more-off', { hasText: 'Planned · TA-001' }).count()) === 1 &&
+      (await tab('More').getAttribute('aria-current')) === 'page',
+  );
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await go('operations/teams/');
+  await page.locator('.team-cards button', { hasText: 'All teams' }).click();
+  await page.waitForTimeout(300);
+
   // ---------- Responsive, theme and accessibility sweep ----------
   const pages = [
     ['operations/', 'operations-home', '.ops-board'],
@@ -3256,6 +3343,8 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
     ['operations/inbox/', 'tool-inbox', '.inbox-list'],
     ['operations/workflows/', 'tool-workflows', '.supp-rows'],
     ['operations/search/?q=Avery', 'tool-search', '.search-group'],
+    ['operations/teams/', 'ops-teams', '.team-cards'],
+    ['operations/more/', 'ops-more', '.more-list'],
   ];
   const tripUrl = new URL(tripHref);
   tripUrl.searchParams.delete('tab');
@@ -3294,7 +3383,7 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
         const small = await p.evaluate(() =>
           [
             ...document.querySelectorAll(
-              '.ops-main button, .ops-main select, .ops-main input:not([type=checkbox]), .ops-menu select',
+              '.ops-main button, .ops-main select, .ops-main input:not([type=checkbox]), .ops-tabs a',
             ),
           ]
             .filter((e) => {
@@ -3315,17 +3404,22 @@ const DBS = ['eos-xc-planning', 'eos-xc-operations', 'eos-xc-execution'];
       if (w === 390) {
         await p.goto(base + 'operations/', { waitUntil: 'networkidle' });
         await p.waitForTimeout(400);
-        const menuShown = await p.locator('.ops-menu select').isVisible();
+        const tabsShown =
+          (await p.locator('.ops-tabs a').count()) === 5 && (await p.locator('.ops-tabs').isVisible());
         const navHidden = !(await p.locator('.ops-nav').isVisible());
+        const toolsHidden = !(await p.locator('.ops-tools').isVisible());
+        await p.locator('.ops-tabs a', { hasText: 'More' }).click();
+        await p.waitForURL(/operations\/more\//).catch(() => {});
+        await p.waitForTimeout(600);
         await p
-          .locator('.ops-menu select')
-          .selectOption({ label: 'Travel & Logistics' })
+          .locator('.more-list a', { hasText: 'Travel & Logistics' })
+          .click()
           .catch(() => {});
         await p.waitForTimeout(800);
         check(
           `M-${theme}`,
-          'At 390 px the area list collapses to an Operations area menu that navigates',
-          menuShown && navHidden && /operations\/travel/.test(p.url()),
+          'At 390 px Operations shows the five tabs; More opens every area and navigates',
+          tabsShown && navHidden && toolsHidden && /operations\/travel/.test(p.url()),
         );
       }
       await p.close();
